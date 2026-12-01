@@ -6,9 +6,9 @@ Permettre de suivre et tester l’atelier Smart Energy en français avec l’ém
 
 ## Dépôts et limites
 
-Le dépôt cible est `ki-workshop_FR`. L’émulateur d’origine se trouve dans `glue-workshop-smart-energy` et contient notamment `emulator/`, `docker/`, `docker-compose.yml` et `build.sh`.
+Le dépôt cible est `ki-workshop_FR`. Le dépôt source de l’émulateur se trouve dans `~/dev/glue-workshop-smart-energy` (à côté du dépôt cible dans `~/dev/`) et contient notamment `emulator/`, `docker/`, `docker-compose.yml` et `build.sh`. Commence par vérifier que ce chemin existe et examiner les fichiers nécessaires à l’intégration ; ne conclus pas que les sources sont indisponibles simplement parce qu’elles ne figurent pas dans le dépôt cible.
 
-Respecte les instructions `AGENTS.md` du dépôt cible. Ne lis ni ne modifies de fichiers hors du dépôt cible sans autorisation explicite. Si les sources nécessaires de l’émulateur ne sont pas disponibles dans le périmètre autorisé, arrête-toi et demande à l’utilisateur de les rendre accessibles ou de confirmer l’accès. Ne copie aucun secret, identifiant ou fichier local sensible.
+Respecte les instructions `AGENTS.md` du dépôt cible concernant l’accès hors du projet. Si elles interdisent la lecture du dépôt source, arrête-toi et demande explicitement à l’utilisateur l’autorisation de lire les seuls fichiers nécessaires dans `~/dev/glue-workshop-smart-energy` ; ne demande pas de les rendre accessibles dans le dépôt cible. Ne modifies jamais le dépôt source. Ne copie aucun secret, identifiant ou fichier local sensible.
 
 ## Travail demandé
 
