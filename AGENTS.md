@@ -34,8 +34,7 @@ Vor der ersten Änderung lesen, nicht raten:
 
 ## 3. Werkzeuge (Emulator oder Gerät)
 
-Ohne Adresse in `.gplug` oder `$GPLUG` verwenden die Skripte den lokalen Emulator (`http://localhost:8080`).
-Start: `docker compose up -d emulator`; beim Start sind Berry und das simulierte Dateisystem leer. Tasmota-Seite: `http://localhost:8080/`, Bedienfeld (französisch): `http://localhost:8080/emu`. Die Schaltfläche „Vider“ stoppt Berry und leert die simulierten Dateien; Quellen und Build-Dateien bleiben erhalten.
+Ohne Adresse in `.gplug` oder `$GPLUG` verwenden die Skripte den Emulator. Auf dem Host gilt `http://localhost:8080`, in OpenCode setzt Compose `EMU_URL=http://emulator:8080`. `./docker-run.sh` bzw. `docker-run.ps1` startet OpenCode und Emulator im selben Compose-Projekt; im OpenCode-Container gibt es weder Docker-CLI noch Docker-Socket. `upload.sh` fordert den Build per HTTP beim Emulator an. Emulator einzeln vom Host starten: `docker compose up -d emulator`. Beim Start sind Berry und das simulierte Dateisystem leer. Tasmota-Seite: `http://localhost:8080/`, Bedienfeld (französisch): `http://localhost:8080/emu`. „Vider“ stoppt Berry und leert simulierte Dateien; Quellen und Builds bleiben erhalten.
 `localhost:8080` wählt ebenfalls den Emulator; jede andere Adresse bleibt ein physisches gPlug. Der angezeigte Heap im Emulator ist virtuell und bestätigt nicht den freien Speicher auf einem physischen gPlug. Mit dem Gerät **nur** über diese Skripte reden, kein direktes `curl` aufs Gerät.
 
 | Skript | Wirkung |
@@ -48,8 +47,10 @@ Start: `docker compose up -d emulator`; beim Start sind Berry und das simulierte
 Nützliche Prüfungen:
 
 ```sh
-docker compose up -d emulator                  # lokaler Emulator
-./upload.sh                                     # App kompilieren und laden
+# Auf dem Host, wenn der Emulator einzeln laufen soll:
+docker compose up -d emulator                  # Emulator: http://localhost:8080/ und /emu
+# In OpenCode:
+./upload.sh                                     # App per HTTP im Emulator bauen und laden
 ./log.sh                                        # letzte Logzeilen
 ./brcmd.sh 'tasmota.cmd("SpotStatus")'        # Zustand, Preise, Heap
 ./brcmd.sh 'tasmota.cmd("SpotPrices")'        # nächste 10 h
@@ -90,8 +91,8 @@ einhalten. Unklar, ob ein Kommando harmlos ist: Mensch fragen.
 - Strict Mode: keine undeklarierten Globals lesen; Klassen-Member mit `var` deklarieren.
 - RAM ist knapp (~110 kB frei): keine grossen Strings oder Listen aufbauen, HTML/SVG stückweise
   senden, BKW-Antwort nie mit `json.load` parsen.
-- Heap im Blick behalten: nach jedem Upload meldet `upload.sh` `heap_free`; unter 100 kB startet es
-  das Gerät selbst neu (jeder `BrRestart` kostet ~1 kB, nur ein Neustart gibt das zurück). Fällt der
+- Heap im Blick behalten: beim Upload auf ein physisches gPlug meldet `upload.sh` `heap_free`; unter 100 kB startet es
+  das Gerät selbst neu (jeder `BrRestart` kostet ~1 kB, nur ein Neustart gibt das zurück). Der Emulator-Heap ist virtuell. Fällt der
   Heap nach einer Änderung dauerhaft (gleiche Aktion mehrmals, `tasmota.gc()` davor), ist die
   Änderung schuld: Ursache suchen, nicht weiterbauen.
 - Dateien nie mit `f.read(n)` blockweise lesen (leckt in Tasmota 15.3 ~1.5 × n Byte pro Durchlauf):

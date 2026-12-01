@@ -13,7 +13,7 @@ cd ki-workshop
 
 ## RUNBOOK Étape 3 : Charger l'image Docker, démarrer l'agent
 
-Au lieu de `./docker-run.sh`, utilisez :
+Le script PowerShell est lancé sur l'hôte. Il utilise Compose pour démarrer OpenCode et l'émulateur sur le même réseau ; OpenCode ne reçoit ni Docker CLI ni socket Docker. À la place de `./docker-run.sh`, utilisez :
 
 ```powershell
 .\docker-run.ps1 bash           # Shell dans le conteneur
@@ -29,7 +29,7 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 
 ## RUNBOOK Étape 6 et exercice : Scripts pour les appareils
 
-Les commandes `upload.sh`, `log.sh`, `brcmd.sh` ainsi que `echo … > .gplug` ne fonctionnent pas directement dans PowerShell. Ouvrez d'abord le shell du conteneur (`.\docker-run.ps1 bash`) et saisissez-y les commandes comme indiqué dans les supports. L'agent (`.\docker-run.ps1`) les exécute lui-même à l'intérieur du conteneur. ## SETUP_OPENCODE Étape 3 : configuration de l'accès
+Les commandes `upload.sh`, `log.sh`, `brcmd.sh` ainsi que `echo … > .gplug` ne fonctionnent pas directement dans PowerShell. Ouvrez le shell du conteneur (`.\docker-run.ps1 bash`) ou lancez OpenCode (`.\docker-run.ps1`), puis saisissez-y les commandes comme indiqué dans les supports. `upload.sh` construit via l'API HTTP de l'émulateur ; aucun Docker-in-Docker n'est utilisé. ## SETUP_OPENCODE Étape 3 : configuration de l'accès
 
 Uniquement pour la fenêtre actuelle :
 

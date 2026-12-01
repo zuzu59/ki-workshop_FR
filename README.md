@@ -30,11 +30,9 @@ Folien zur Einführung: <https://gplug-ch.github.io/ki-workshop/slides/>
 
 Schritt für Schritt mit erwarteter Ausgabe: [`RUNBOOK.md`](RUNBOOK.md). Kurzfassung:
 
-1. Workshop-Ordner als ZIP holen, `./docker-run.sh` starten. Lädt
-   beim ersten Mal das fertige Image und startet den Agenten opencode. Zugang zum Sprachmodell
-   ist eingebaut.
+1. Workshop-Ordner als ZIP holen. `./docker-run.sh` auf dem Host startet OpenCode und Emulator im selben Compose-Projekt. Das Image und beim ersten Mal auch der Berry/Tasmota-Emulator werden geladen/gebaut. Der OpenCode-Container hat keinen Docker-Zugriff; `upload.sh` baut über die HTTP-API des Emulators.
 2. gPlug ins Workshop-WLAN, `http://<gplug-ip>` öffnen. Helfer prüfen Firmware und Zeitzone.
-3. IP eintragen und Starter laden:
+3. IP eintragen und Starter laden (Befehle in OpenCode):
    ```sh
    echo <gplug-ip> > .gplug
    ./upload.sh app/spot.be app/autoexec.be

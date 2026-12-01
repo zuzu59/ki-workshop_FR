@@ -391,7 +391,10 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/emu/api/gen":
             return self.json({"gen": berry.gen, "hour": (berry.utc + 3600) // 3600})
         if p == "/emu/api/log":
-            return self.json(log.since(int(q.get("seit", "0"))))
+            entries = log.since(int(q.get("seit", "0")))
+            if q.get("format") == "text":
+                return self.send(200, "\n".join(x["t"] for x in entries), "text/plain; charset=utf-8")
+            return self.json(entries)
         if p == "/emu/api/files":
             files = []
             if os.path.isdir(FS):

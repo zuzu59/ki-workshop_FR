@@ -8,7 +8,7 @@ set -eu
 dev="${GPLUG:-}"
 [ -n "$dev" ] || { [ ! -f "$(dirname "$0")/.gplug" ] || dev=$(tr -d ' \r\n' < "$(dirname "$0")/.gplug"); }
 case "$dev" in
-  ""|localhost:8080|http://localhost:8080|127.0.0.1:8080|http://127.0.0.1:8080) H=http://localhost:8080 ;;
+  ""|localhost:8080|http://localhost:8080|127.0.0.1:8080|http://127.0.0.1:8080) H=${EMU_URL:-http://localhost:8080} ;;
   http://*) H=$dev ;;
   *) H="http://$dev" ;;
 esac

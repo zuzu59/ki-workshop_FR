@@ -2,8 +2,8 @@
 #   .\docker-run.ps1            opencode im Container
 #   .\docker-run.ps1 bash       Shell im Container (zum Prüfen)
 #   .\docker-run.ps1 --build    Image lokal aus dem Dockerfile bauen statt von ghcr.io laden
-# Sichtbar ist nur dieser Ordner (/work). Infomaniak-Zugang steckt im Workshop-Image;
-# INFOMANIAK_PRODUCT_ID / INFOMANIAK_API_KEY aus der eigenen Shell haben Vorrang (eigener Zugang).
+# Sichtbar ist nur dieser Ordner (/work). OpenCode und Emulator laufen im selben Compose-Netz;
+# OpenCode selbst erhält weder Docker-CLI noch Docker-Socket. Infomaniak-Zugang steckt im Workshop-Image.
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 $Image = "ghcr.io/gplug-ch/ki-workshop:workshop"
@@ -40,7 +40,21 @@ foreach ($name in "INFOMANIAK_PRODUCT_ID", "INFOMANIAK_API_KEY", "GPLUG") {
   if ([Environment]::GetEnvironmentVariable($name)) { $envArgs += "-e", $name }
 }
 
-docker run -it --rm @envArgs `
-  -v "${PWD}:/work" -w /work `
-  -v gplug-workshop-data:/home/agent/.local/share/opencode `
-  $Image @rest
+docker volume create gplug-workshop-data | Out-Null
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+$oldImage = $env:OPENCODE_IMAGE
+$env:OPENCODE_IMAGE = $Image
+$composeArgs = @("run", "--rm") + $envArgs + @("opencode") + $rest
+try {
+  docker compose up -d emulator
+  $exitCode = $LASTEXITCODE
+  if ($exitCode -eq 0) {
+    docker compose @composeArgs
+    $exitCode = $LASTEXITCODE
+  }
+} finally {
+  if ($null -eq $oldImage) { Remove-Item Env:OPENCODE_IMAGE -ErrorAction SilentlyContinue }
+  else { $env:OPENCODE_IMAGE = $oldImage }
+}
+exit $exitCode

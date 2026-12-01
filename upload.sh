@@ -12,7 +12,7 @@ dev="${GPLUG:-}"
 local=0
 case "$dev" in
   ""|localhost:8080|http://localhost:8080|127.0.0.1:8080|http://127.0.0.1:8080)
-    local=1; H=http://localhost:8080 ;;
+    local=1; H=${EMU_URL:-http://localhost:8080} ;;
   http://*) H=$dev ;;
   *) H="http://$dev" ;;
 esac
@@ -32,11 +32,11 @@ if [ "$local" -eq 1 ]; then
       case "$(basename "$f")" in
         spot.be) [ -z "$spot" ] || { echo "ERREUR : plusieurs fichiers spot.be fournis" >&2; exit 2; }; spot=$f ;;
         autoexec.be) [ -z "$autoexec" ] || { echo "ERREUR : plusieurs fichiers autoexec.be fournis" >&2; exit 2; }; autoexec=$f ;;
-        *) echo "FEHLER: pour l’émulateur, seuls spot.be et autoexec.be sont acceptés (reçu : $f)" >&2; exit 2 ;;
+        *) echo "ERREUR : pour l’émulateur, seuls spot.be et autoexec.be sont acceptés (reçu : $f)" >&2; exit 2 ;;
       esac
     done
   fi
-  [ -n "$spot" ] || { echo "FEHLER: app/spot.be est requis pour construire l’application" >&2; exit 2; }
+  [ -n "$spot" ] || { echo "ERREUR : app/spot.be est requis pour construire l’application" >&2; exit 2; }
   case "$(basename "$spot")" in
     persist.be|path.be|webserver.be|desktop_harness.be)
       echo "ERREUR : $spot est un stub Desktop et ne doit pas être envoyé sur le gPlug" >&2; exit 1 ;;
@@ -48,9 +48,18 @@ if [ "$local" -eq 1 ]; then
   if [ -n "$autoexec" ]; then
     echo "Émulateur : $autoexec est accepté pour préserver l’invocation documentée ; le démarrage de l’émulateur charge directement spot.be."
   fi
-  docker compose run --rm --no-deps tools bash build.sh .tmp_build/spot-src build
+  result=$(curl -fsS -m 240 -X POST "$H/emu/api/build") || {
+    echo "ERREUR : demande de compilation impossible via $H/emu/api/build" >&2
+    echo "Vérifiez que ./docker-run.sh a démarré l’émulateur avec OpenCode." >&2
+    exit 1
+  }
+  printf '%s' "$result" | grep -q '"ok"[[:space:]]*:[[:space:]]*true' || {
+    echo "ERREUR : compilation ou chargement échoué dans l’émulateur : $result" >&2
+    ./log.sh -a >&2 || true
+    exit 1
+  }
   state=$(curl -fsS -m 5 "$H/emu/api/state") || {
-    echo "FEHLER: émulateur inaccessible à $H ; démarrer avec docker compose up -d emulator" >&2; exit 1;
+    echo "ERREUR : émulateur inaccessible à $H" >&2; exit 1;
   }
   printf '%s' "$state" | grep -q '"load_ok"[[:space:]]*:[[:space:]]*true' || {
     echo "FEHLER: l’émulateur n’a pas chargé l’application. État : $state" >&2; exit 1;

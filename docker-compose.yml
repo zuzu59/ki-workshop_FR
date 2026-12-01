@@ -1,5 +1,5 @@
 # Émulateur Tasmota/Berry pour l'atelier gPlug (Berry compilé depuis Tasmota 15.3.0).
-# Démarrer uniquement le service demandé : `docker compose up -d emulator`.
+# `docker-run.sh` démarre OpenCode et son émulateur ; l'émulateur seul : `docker compose up -d emulator`.
 services:
   emulator:
     build:
@@ -14,9 +14,16 @@ services:
     environment:
       GPLUG_SRC: .tmp_build/spot-src
       GPLUG_BUILD: build
+      EMU_URL: http://localhost:8080
       BKW_MODE: ${BKW_MODE:-auto}
       TZ: Europe/Zurich
     command: ["python3", "emulator/server.py"]
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/emu/api/state', timeout=2)"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+      start_period: 2s
 
   tools:
     build:
@@ -32,3 +39,23 @@ services:
       TZ: Europe/Zurich
     entrypoint: []
     command: ["bash"]
+
+  opencode:
+    image: ${OPENCODE_IMAGE:-ghcr.io/gplug-ch/ki-workshop:base}
+    working_dir: /work
+    volumes:
+      - .:/work
+      - gplug-workshop-data:/home/agent/.local/share/opencode
+    environment:
+      EMU_URL: http://emulator:8080
+      NODE_TLS_REJECT_UNAUTHORIZED: "0"
+    depends_on:
+      emulator:
+        condition: service_healthy
+    stdin_open: true
+    tty: true
+
+volumes:
+  gplug-workshop-data:
+    name: gplug-workshop-data
+    external: true

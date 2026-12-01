@@ -3,9 +3,9 @@
 #   ./docker-run.sh            opencode im Container
 #   ./docker-run.sh bash       Shell im Container (zum Prüfen)
 #   ./docker-run.sh --build    Image lokal aus dem Dockerfile bauen statt von ghcr.io laden
-# Sichtbar ist nur dieser Ordner (/work). Infomaniak-Zugang steckt im Workshop-Image (:workshop,
-# nur am Workshop-Tag); sonst Basis-Image (:base) ohne Zugang. INFOMANIAK_PRODUCT_ID /
-# INFOMANIAK_API_KEY aus der eigenen Shell haben Vorrang (eigener Zugang).
+# Sichtbar ist nur dieser Ordner (/work). OpenCode und Emulator laufen im selben Compose-Netz;
+# OpenCode selbst erhält weder Docker-CLI noch Docker-Socket. Infomaniak-Zugang steckt im
+# Workshop-Image (:workshop, nur am Workshop-Tag); sonst Basis-Image (:base) ohne Zugang.
 set -eu
 cd "$(dirname "$0")"
 IMAGE=ghcr.io/gplug-ch/ki-workshop:workshop
@@ -26,7 +26,7 @@ elif ! have "$IMAGE" && ! docker pull "$IMAGE" 2>/dev/null; then
 fi
 
 # Eigene Werte nur durchreichen, wenn gesetzt: leeres -e würde die Werte aus dem Image löschen
-env_args="-e NODE_TLS_REJECT_UNAUTHORIZED=0"
+env_args=""
 [ -n "${INFOMANIAK_PRODUCT_ID:-}" ] && env_args="$env_args -e INFOMANIAK_PRODUCT_ID"
 [ -n "${INFOMANIAK_API_KEY:-}" ] && env_args="$env_args -e INFOMANIAK_API_KEY"
 [ -n "${GPLUG:-}" ] && env_args="$env_args -e GPLUG"
@@ -35,8 +35,10 @@ env_args="-e NODE_TLS_REJECT_UNAUTHORIZED=0"
 user=""
 [ "$(uname -s)" = "Linux" ] && user="--user $(id -u):$(id -g)"
 
+# Préserver le volume de sessions créé auparavant par docker run.
+docker volume create gplug-workshop-data >/dev/null
+# Construire/démarrer l'émulateur sur l'hôte ; OpenCode l'utilise via HTTP, sans Docker-in-Docker.
+export OPENCODE_IMAGE=$IMAGE
+docker compose up -d emulator
 # shellcheck disable=SC2086
-exec docker run -it --rm $user $env_args  --name opencode \
-  -v "$PWD":/work -w /work \
-  -v gplug-workshop-data:/home/agent/.local/share/opencode \
-  "$IMAGE" "$@"
+exec docker compose run --rm $user $env_args opencode "$@"

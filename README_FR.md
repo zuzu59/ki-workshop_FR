@@ -30,14 +30,13 @@ Diapositives d'introduction : <https://zuzu59.github.io/ki-workshop_FR/slides/>
 
 Guide étape par étape avec les résultats attendus : [`RUNBOOK_FR.md`](RUNBOOK_FR.md). En résumé :
 
-1. Téléchargez le dossier de l'atelier (au format ZIP), décompressez-le et lancez `./docker-run.sh`. L'image prête à l'emploi démarre l'agent opencode avec l'accès au modèle de langage intégré.
+1. Téléchargez le dossier de l'atelier (au format ZIP) et décompressez-le. Depuis un terminal sur l'hôte, lancez `./docker-run.sh` : Compose démarre OpenCode et l'émulateur sur le même réseau, avec le dossier du projet partagé. Le conteneur OpenCode n'a pas accès à Docker ; les scripts lui parlent à l'émulateur par HTTP.
 2. Choisissez comment exécuter l'application :
 
 ### Tester sans gPlug (émulateur local)
 
-Depuis la racine du dépôt, démarrez l'émulateur et chargez l'application. Il démarre sans Berry ni fichiers simulés ; son panneau de contrôle est traduit en français et son bouton « Vider » arrête Berry et efface le système de fichiers simulé. Sans `.gplug` ni variable `GPLUG`, les scripts ciblent automatiquement `localhost:8080` :
+Lancez OpenCode avec `./docker-run.sh` depuis l'hôte. L'émulateur démarre sans Berry ni fichiers simulés ; son panneau de contrôle est en français et son bouton « Vider » arrête Berry et efface le système de fichiers simulé. Dans OpenCode (ou son shell), sans `.gplug` ni variable `GPLUG`, les scripts ciblent l'émulateur via le réseau Compose :
 ```sh
-docker compose up -d emulator
 ./upload.sh
 ./log.sh
 ./brcmd.sh 'tasmota.cmd("SpotStatus")'
@@ -46,7 +45,7 @@ Ouvrez l'interface Tasmota sur <http://localhost:8080/> ou le panneau de contrô
 
 ### Déployer sur un gPlug physique
 
-Connectez le gPlug au Wi-Fi de l'atelier, ouvrez `http://<gplug-ip>` et vérifiez le firmware ainsi que le fuseau horaire. Saisissez ensuite son adresse IP et chargez le programme de démarrage :
+Connectez le gPlug au Wi-Fi de l'atelier, ouvrez `http://<gplug-ip>` et vérifiez le firmware ainsi que le fuseau horaire. Dans OpenCode, saisissez ensuite son adresse IP et chargez le programme de démarrage :
 ```sh
 echo <gplug-ip> > .gplug
 ./upload.sh app/spot.be app/autoexec.be

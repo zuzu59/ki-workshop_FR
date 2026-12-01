@@ -11,7 +11,7 @@ dev="${GPLUG:-}"
 local=0
 case "$dev" in
   ""|localhost:8080|http://localhost:8080|127.0.0.1:8080|http://127.0.0.1:8080)
-    local=1; H=http://localhost:8080 ;;
+    local=1; H=${EMU_URL:-http://localhost:8080} ;;
   http://*) H=$dev ;;
   *) H="http://$dev" ;;
 esac
@@ -24,9 +24,8 @@ case "${1:-}" in
 esac
 
 if [ "$local" -eq 1 ]; then
-  # L’émulateur expose ses lignes structurées via GET /emu/api/log (server.py).
-  raw=$(curl -fsS -m 10 "$H/emu/api/log?seit=0") || { echo "ERREUR : $H/emu/api/log est inaccessible" >&2; exit 1; }
-  lines=$(printf '%s' "$raw" | docker compose exec -T emulator python3 -c 'import json,sys; print("\n".join(x["t"] for x in json.load(sys.stdin)))')
+  # Format texte pour rester autonome dans OpenCode, sans Docker ni Python.
+  lines=$(curl -fsS -m 10 "$H/emu/api/log?seit=0&format=text") || { echo "ERREUR : $H/emu/api/log est inaccessible" >&2; exit 1; }
 else
   # /cs?c2=0 liefert den Tasmota-Konsolenpuffer.
   raw=$(curl -s -m 10 "$H/cs?c2=0") || { echo "ERREUR : $H est inaccessible" >&2; exit 1; }

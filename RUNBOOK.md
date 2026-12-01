@@ -96,7 +96,7 @@ Abschnitt *Alternative: Claude-Modelle von Anthropic*.
    ```sh
    ./docker-run.sh
    ```
-   Erwartet: opencode-Oberfläche, unten das Modell `Qwen3.5 122B-A10B (Infomaniak AI (Schweiz))`.
+   Erwartet: opencode-Oberfläche, unten das Modell `Qwen3.5 122B-A10B (Infomaniak AI (Schweiz))`. Compose startet auch den Emulator; beide Dienste teilen Netzwerk und Projektordner. `upload.sh` baut per HTTP im Emulator — im OpenCode-Container wird kein Docker ausgeführt.
 4. Erste Frage eintippen:
    ```
    Lies app/spot.be. Erkläre in 5 Sätzen, was die App tut.
@@ -187,7 +187,7 @@ Alles grün: weiter mit [`EXERCISES.md`, Abschnitt *Vorbereitung*](https://githu
 
 | Symptom | Lösung |
 |---|---|
-| `docker: command not found` / `Cannot connect to the Docker daemon` | Docker Desktop starten (Windows: WSL integration für Ubuntu an), neues Terminal, Schritt 3 wiederholen |
+| `docker: command not found` in `./upload.sh` innerhalb OpenCode | Prüfen, dass die aktuelle Version der Skripte vorliegt; OpenCode selbst nutzt Docker nicht. Tritt es in `./docker-run.sh` auf dem Host auf, Docker Desktop starten (Windows: WSL integration für Ubuntu an). |
 | Image-Download bricht ab | `./docker-run.sh bash` erneut; WLAN prüfen; Helfer rufen |
 | `Permission denied` bei `./upload.sh` | `chmod +x *.sh` |
 | `WARNUNG: INFOMANIAK_PRODUCT_ID … nicht gesetzt` / `method_not_found` | Helfer rufen (Workshop-Image fehlt?) |

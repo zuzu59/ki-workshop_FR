@@ -31,7 +31,7 @@ celles présentes dans `app/spot.be`, ou celles figurant dans la référence du 
 
 ## 3. Outils (Émulateur ou appareil)
 
-Sans adresse dans `.gplug` ni dans `$GPLUG`, les scripts utilisent l'émulateur local (`http://localhost:8080`). Démarrez-le avec `docker compose up -d emulator` ; Berry et le système de fichiers simulé sont vides au démarrage. L'interface Tasmota est sur `http://localhost:8080/` et le panneau de contrôle, traduit en français, sur `http://localhost:8080/emu`. Le bouton « Vider » arrête Berry et efface les fichiers simulés, sans toucher aux sources ni aux compilations. Une adresse `localhost:8080` sélectionne aussi l'émulateur. Toute autre adresse dans `.gplug` ou `$GPLUG` conserve le mode gPlug physique. Le heap affiché dans l'émulateur est virtuel et ne valide pas la mémoire disponible sur un gPlug. Interagir avec l'appareil **uniquement** via ces scripts ; ne pas utiliser `curl` directement vers l'appareil.
+Sans adresse dans `.gplug` ni dans `$GPLUG`, les scripts ciblent l'émulateur. Sur l'hôte, l'adresse est `http://localhost:8080` ; dans OpenCode, `EMU_URL=http://emulator:8080` est fourni par Compose. `./docker-run.sh` (ou `.\docker-run.ps1`) démarre OpenCode et l'émulateur dans le même projet Compose ; l'agent n'a ni Docker CLI ni socket Docker. `upload.sh` demande le build au service émulateur par HTTP. Pour démarrer l'émulateur seul depuis l'hôte : `docker compose up -d emulator`. Berry et le système de fichiers simulé sont vides au démarrage. L'interface Tasmota est sur `http://localhost:8080/` et le panneau en français sur `http://localhost:8080/emu`. « Vider » arrête Berry et efface les fichiers simulés, sans toucher aux sources ni aux compilations. Une adresse `localhost:8080` sélectionne aussi l'émulateur. Toute autre adresse dans `.gplug` ou `$GPLUG` conserve le mode gPlug physique. Le heap affiché dans l'émulateur est virtuel et ne valide pas la mémoire d'un gPlug. Interagir avec l'appareil **uniquement** via ces scripts ; ne pas utiliser `curl` directement vers l'appareil.
 
 | Script | Action |
 |---|---|
@@ -43,8 +43,10 @@ Sans adresse dans `.gplug` ni dans `$GPLUG`, les scripts utilisent l'émulateur 
 Vérifications utiles :
 
 ```sh
+# Sur l'hôte, si l'émulateur est lancé séparément :
 docker compose up -d emulator                  # Émulateur : http://localhost:8080/ et /emu
-./upload.sh                                     # compile et charge app/spot.be dans l'émulateur
+# Dans OpenCode :
+./upload.sh                                     # compile via HTTP et charge app/spot.be
 ./log.sh                                        # dernières lignes du journal
 ./brcmd.sh 'tasmota.cmd("SpotStatus")'        # État, prix, mémoire (heap)
 ./brcmd.sh 'tasmota.cmd("SpotPrices")'        # 10 prochaines heures
@@ -77,7 +79,7 @@ Ne jamais exécuter les commandes suivantes, y compris via `tasmota.cmd(...)` : 
 `webserver.on` doit être utilisé uniquement dans `web_add_handler()`.
 - Mode strict : ne pas lire de variables globales non déclarées ; déclarer les membres de classe avec `var`.
 - Mémoire vive (RAM) limitée (~110 ko disponibles) : éviter de construire de grandes chaînes de caractères ou des listes ; envoyer le code HTML/SVG par fragments ; ne jamais analyser la réponse du système photovoltaïque (BKW) avec `json.load`.
-- Surveiller le tas (heap) : après chaque téléchargement, `upload.sh` affiche `heap_free`. Si la valeur descend en dessous de 100 ko, l'appareil redémarre automatiquement (chaque `BrRestart` consomme environ 1 ko ; seul un redémarrage complet permet de récupérer cet espace). Si, après une modification, la taille du tas diminue de manière persistante (constaté en répétant la même action, après avoir appelé `tasmota.gc()`), c'est que la modification est en cause : il faut en identifier la source avant de poursuivre le développement.
+- Surveiller le tas (heap) sur un gPlug physique : après le téléchargement, `upload.sh` affiche `heap_free`. Si la valeur descend en dessous de 100 ko, l'appareil redémarre automatiquement (chaque `BrRestart` consomme environ 1 ko ; seul un redémarrage complet permet de récupérer cet espace). Le heap de l'émulateur est virtuel. Si, après une modification, la taille du tas diminue de manière persistante (constaté en répétant la même action, après avoir appelé `tasmota.gc()`), c'est que la modification est en cause : il faut en identifier la source avant de poursuivre le développement.
 - Ne jamais lire les fichiers par blocs via `f.read(n)` (dans Tasmota 15.3, cela entraîne une fuite mémoire d'environ 1,5 × n octets par itération) : utiliser plutôt `f.readbytes(n).asstring()` ou `f.readline()` (voir `parse_file` dans `spot.be`).
 - Préserver la mémoire flash : limiter les écritures dans les fichiers au strict nécessaire (par exemple, une écriture CSV par jour ou par heure).
 - Envelopper le corps de chaque fonction de rappel (callback) dans un bloc `try ... except .. as e, m ... end` et journaliser les erreurs via `log("SPOT: ...", 2)`.

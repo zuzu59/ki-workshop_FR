@@ -15,7 +15,7 @@ cd ki-workshop
 
 ## RUNBOOK Schritt 3: Docker-Image laden, Agent starten
 
-Statt `./docker-run.sh`:
+Das PowerShell-Skript läuft auf dem Host und startet OpenCode sowie Emulator im selben Compose-Netz. OpenCode selbst erhält weder Docker-CLI noch Docker-Socket. Statt `./docker-run.sh`:
 
 ```powershell
 .\docker-run.ps1 bash           # Shell im Container
@@ -34,7 +34,8 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 
 `upload.sh`, `log.sh`, `brcmd.sh` und `echo … > .gplug` laufen nicht in PowerShell. Zuerst die
 Container-Shell öffnen (`.\docker-run.ps1 bash`), dort die Befehle wie in den Unterlagen eingeben.
-Der Agent (`.\docker-run.ps1`) führt sie selbst im Container aus.
+Der Agent (`.\docker-run.ps1`) führt sie selbst im Container aus. `upload.sh` nutzt die HTTP-API des
+Emulators zum Build; es wird kein Docker-in-Docker benötigt.
 
 ## SETUP_OPENCODE Schritt 3: eigener Zugang
 
