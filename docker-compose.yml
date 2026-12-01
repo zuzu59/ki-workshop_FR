@@ -1,0 +1,34 @@
+# Émulateur Tasmota/Berry pour l'atelier gPlug (Berry compilé depuis Tasmota 15.3.0).
+# Démarrer uniquement le service demandé : `docker compose up -d emulator`.
+services:
+  emulator:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.emulator
+      target: tools
+    image: ki-workshop-fr-emulator
+    volumes:
+      - .:/workshop
+    ports:
+      - "${EMU_PORT:-8080}:8080"
+    environment:
+      GPLUG_SRC: .tmp_build/spot-src
+      GPLUG_BUILD: build
+      BKW_MODE: ${BKW_MODE:-auto}
+      TZ: Europe/Zurich
+    command: ["python3", "emulator/server.py"]
+
+  tools:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.emulator
+      target: tools
+    image: ki-workshop-fr-emulator
+    volumes:
+      - .:/workshop
+    environment:
+      EMU_URL: http://emulator:8080
+      EMU_DIR: /workshop/emulator
+      TZ: Europe/Zurich
+    entrypoint: []
+    command: ["bash"]

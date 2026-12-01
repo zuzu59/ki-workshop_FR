@@ -32,21 +32,25 @@ Vor der ersten Änderung lesen, nicht raten:
 | `app/steps/spot_N.be` | fertiger Stand nach Schritt N; nicht ändern, nur der Mensch kopiert einen davon nach `app/spot.be` | nein (nur als `app/spot.be`) |
 | `tools/make_steps.py` | Vorbereitung der Kursleitung; nie mit `--write` aufrufen (überschreibt `app/spot.be`) | nein |
 
-## 3. Werkzeuge (Gerät)
+## 3. Werkzeuge (Emulator oder Gerät)
 
-Gerät steht in `.gplug` (eine Zeile, IP) oder in `$GPLUG`. Mit dem Gerät **nur** über diese Skripte
-reden, kein direktes `curl` aufs Gerät.
+Ohne Adresse in `.gplug` oder `$GPLUG` verwenden die Skripte den lokalen Emulator (`http://localhost:8080`).
+Start: `docker compose up -d emulator`; Tasmota-Seite: `http://localhost:8080/`, Bedienfeld: `http://localhost:8080/emu`.
+`localhost:8080` wählt ebenfalls den Emulator; jede andere Adresse bleibt ein physisches gPlug. Der angezeigte Heap im Emulator ist virtuell und bestätigt nicht den freien Speicher auf einem physischen gPlug. Mit dem Gerät **nur** über diese Skripte reden, kein direktes `curl` aufs Gerät.
 
 | Skript | Wirkung |
 |---|---|
-| `./upload.sh app/spot.be` | hochladen, Grösse prüfen, `BrRestart` (lädt App neu) |
-| `./upload.sh --no-restart <datei>` | nur hochladen |
+| `./upload.sh [app/spot.be [app/autoexec.be]]` | ohne Geräteadresse: Spot-App mit Tasmota-Berry kompilieren und in den Emulator laden; mit Geräteadresse: Dateien hochladen und `BrRestart` |
+| `./upload.sh --no-restart <datei>` | nur auf einem physischen Gerät hochladen |
 | `./brcmd.sh '<berry>'` | Berry-Ausdruck ausführen, Resultat als JSON, z.B. `./brcmd.sh 'tasmota.cmd("SpotStatus")'` |
 | `./log.sh [n]` | letzte n Konsolenzeilen (Standard 40, ohne SENSOR/STATE-Telemetrie), `-a` = alles |
 
 Nützliche Prüfungen:
 
 ```sh
+docker compose up -d emulator                  # lokaler Emulator
+./upload.sh                                     # App kompilieren und laden
+./log.sh                                        # letzte Logzeilen
 ./brcmd.sh 'tasmota.cmd("SpotStatus")'        # Zustand, Preise, Heap
 ./brcmd.sh 'tasmota.cmd("SpotPrices")'        # nächste 10 h
 ./brcmd.sh 'tasmota.gc()'                      # erst aufräumen, dann:

@@ -30,17 +30,30 @@ Diapositives d'introduction : <https://zuzu59.github.io/ki-workshop_FR/slides/>
 
 Guide étape par étape avec les résultats attendus : [`RUNBOOK_FR.md`](RUNBOOK_FR.md). En résumé :
 
-1. Téléchargez le dossier de l'atelier (au format ZIP) et lancez `./docker-run.sh`. Chargement
-Charge l'image prête à l'emploi et lance l'agent opencode. L'accès au modèle de langage
-est intégré.
-2. Connectez le gPlug au réseau Wi-Fi de l'atelier et ouvrez `http://<gplug-ip>`. Vérifiez le firmware et le fuseau horaire.
-3. Saisissez l'adresse IP et chargez le programme de démarrage :
+1. Téléchargez le dossier de l'atelier (au format ZIP), décompressez-le et lancez `./docker-run.sh`. L'image prête à l'emploi démarre l'agent opencode avec l'accès au modèle de langage intégré.
+2. Choisissez comment exécuter l'application :
+
+### Tester sans gPlug (émulateur local)
+
+Depuis la racine du dépôt, démarrez l'émulateur et chargez l'application. Sans `.gplug` ni variable `GPLUG`, les scripts ciblent automatiquement `localhost:8080` :
+```sh
+docker compose up -d emulator
+./upload.sh
+./log.sh
+./brcmd.sh 'tasmota.cmd("SpotStatus")'
+```
+Ouvrez l'interface Tasmota sur <http://localhost:8080/> ou le panneau de contrôle sur <http://localhost:8080/emu>. Le heap indiqué par l'émulateur est virtuel ; il ne valide pas la mémoire disponible sur un gPlug physique.
+
+### Déployer sur un gPlug physique
+
+Connectez le gPlug au Wi-Fi de l'atelier, ouvrez `http://<gplug-ip>` et vérifiez le firmware ainsi que le fuseau horaire. Saisissez ensuite son adresse IP et chargez le programme de démarrage :
 ```sh
 echo <gplug-ip> > .gplug
 ./upload.sh app/spot.be app/autoexec.be
 ./log.sh                                  # résultat attendu : SPOT: v… chargé, aucune erreur BRY
 ```
-L'interface web affiche désormais la courbe des prix (simulateur ; aucun compteur intelligent requis).
+L'interface web affiche la courbe des prix (mode simulateur ; aucun compteur intelligent requis). Supprimez `.gplug`
+pour revenir à l'émulateur, ou définissez explicitement `GPLUG=localhost:8080`.
 
 Commandes pour Linux, macOS et Ubuntu sous WSL. Pour Windows, utilisez uniquement PowerShell :
 [`WINDOWS_POWERSHELL_FR.md`](WINDOWS_POWERSHELL_FR.md).

@@ -41,6 +41,12 @@ node_modules/
 # gPlug-Scripts (Lizenz unklar, enthalten Zählerschlüssel)
 reference/*_script.txt
 
+# Build-Artefakte und temporäre Quellen des Tasmota-Emulators
+build/
+.tmp_build/
+emulator/fs/
+emulator/fs-*/
+
 # Release-Artefakte (tools/build_tapp.sh)
 dist/
 .tapp.*/

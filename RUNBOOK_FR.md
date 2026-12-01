@@ -93,6 +93,20 @@ Lis app/spot.be. Explique en 5 phrases ce que fait l'application.
 Résultat attendu : L'agent lit les fichiers (les appels aux outils sont visibles) et fournit une réponse pertinente. 
 Quitter avec `/exit`.
 
+### Option : tester sans gPlug avec l'émulateur
+
+Depuis la racine du dépôt, démarrez l'émulateur. Au premier lancement, Docker construit l'image Berry/Tasmota ; cela peut prendre quelques minutes.
+```sh
+docker compose up -d emulator
+./upload.sh
+./log.sh
+./brcmd.sh 'tasmota.cmd("SpotStatus")'
+```
+Résultat attendu : `load_ok` vaut `true`, le journal ne contient pas d'erreur Berry et l'application répond. Ouvrez
+<http://localhost:8080/> (interface Tasmota) ou <http://localhost:8080/emu> (panneau de contrôle). Le heap affiché est virtuel et ne valide pas la mémoire d'un gPlug physique. Pour arrêter :
+`docker compose down`. Sans `.gplug` ni variable `GPLUG`, les scripts utilisent automatiquement l'émulateur. Pour une vérification sur gPlug,
+continuez avec les étapes ci-dessous.
+
 ## 4. Connexion du gPlug au réseau Wi-Fi de l'atelier
 
 L'appareil ne connaît que votre réseau Wi-Fi domestique et ne le trouve pas ici.

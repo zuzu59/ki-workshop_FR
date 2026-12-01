@@ -29,18 +29,23 @@ celles présentes dans `app/spot.be`, ou celles figurant dans la référence du 
 | `app/steps/spot_N.be` | état final correspondant à l'étape N ; ne pas modifier ; l'utilisateur doit en copier un vers `app/spot.be` | non (uniquement en tant que `app/spot.be`) |
 | `tools/make_steps.py` | préparation pour l'encadrement du cours ; ne jamais appeler avec `--write` (cela écrase `app/spot.be`) | non |
 
-## 3. Outils (Appareil)
+## 3. Outils (Émulateur ou appareil)
 
-L'appareil est défini dans `.gplug` (une ligne, adresse IP) ou dans la variable `$GPLUG`. Interagir avec l'appareil **uniquement** via ces scripts ; ne pas utiliser `curl` directement vers l'appareil.
+Sans adresse dans `.gplug` ni dans `$GPLUG`, les scripts utilisent l'émulateur local (`http://localhost:8080`). Démarrez-le avec `docker compose up -d emulator` ; l'interface Tasmota est sur `http://localhost:8080/` et le panneau de contrôle sur `http://localhost:8080/emu`. Une adresse `localhost:8080` sélectionne aussi l'émulateur. Toute autre adresse dans `.gplug` ou `$GPLUG` conserve le mode gPlug physique. Le heap affiché dans l'émulateur est virtuel et ne valide pas la mémoire disponible sur un gPlug. Interagir avec l'appareil **uniquement** via ces scripts ; ne pas utiliser `curl` directement vers l'appareil.
 
 | Script | Action |
 |---|---|
-| `./upload.sh app/spot.be` | téléversement, vérification de la taille, `BrRestart` (recharge l'application) |
-| `./upload.sh --no-restart <fichier>` | téléversement uniquement |
+| `./upload.sh [app/spot.be [app/autoexec.be]]` | sans adresse configurée : compile `app/spot.be` et charge l'application dans l'émulateur ; avec une adresse gPlug : téléverse les fichiers et lance `BrRestart` |
+| `./upload.sh --no-restart <fichier>` | téléversement uniquement sur un gPlug (option non disponible pour l'émulateur) |
 | `./brcmd.sh '<berry>'` | exécute une expression Berry, renvoie le résultat au format JSON ; ex. : `./brcmd.sh 'tasmota.cmd("SpotStatus")'` |
-| `./log.sh [n]` | affiche les n dernières lignes de la console (par défaut 40, exclut la télémétrie SENSOR/STATE) ; `-a` = tout afficher | Vérifications utiles :
+| `./log.sh [n]` | affiche les n dernières lignes de la console (par défaut 40, exclut la télémétrie SENSOR/STATE) ; `-a` = tout afficher |
+
+Vérifications utiles :
 
 ```sh
+docker compose up -d emulator                  # Émulateur : http://localhost:8080/ et /emu
+./upload.sh                                     # compile et charge app/spot.be dans l'émulateur
+./log.sh                                        # dernières lignes du journal
 ./brcmd.sh 'tasmota.cmd("SpotStatus")'        # État, prix, mémoire (heap)
 ./brcmd.sh 'tasmota.cmd("SpotPrices")'        # 10 prochaines heures
 ./brcmd.sh 'tasmota.gc()'                      # Nettoyage mémoire, puis :
