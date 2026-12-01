@@ -33,10 +33,11 @@ __pycache__/
 *.pyc
 .venv/
 
-# Agent tooling
+# Agent tooling and Playwright-MCP artefacts
 .opencode/
 .claude/
 node_modules/
+.playwright-mcp/
 
 # gPlug-Scripts (Lizenz unklar, enthalten Zählerschlüssel)
 reference/*_script.txt

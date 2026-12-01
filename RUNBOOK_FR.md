@@ -72,7 +72,7 @@ Rien à faire : l'accès à Infomaniak prévu pour l'atelier est déjà intégr�
 
 ## 3. Charger l'image Docker et tester l'agent
 
-1. Lancez depuis le terminal de l'hôte. Au premier démarrage, le script télécharge l'image OpenCode depuis GitHub (environ 300 Mo) et Compose construit l'émulateur Berry/Tasmota ; cela peut prendre quelques minutes. L'émulateur et OpenCode partagent le réseau Compose, sans Docker-in-Docker. Vérifiez la version : `opencode v2.0.32`.
+1. Lancez depuis le terminal de l'hôte. Au premier démarrage, le script télécharge l'image OpenCode depuis GitHub (environ 300 Mo) ; Compose construit ensuite l'extension Chromium/Playwright et l'émulateur Berry/Tasmota, ce qui peut prendre quelques minutes. L'émulateur et OpenCode partagent le réseau Compose, sans Docker-in-Docker. Vérifiez la version : `opencode v2.0.32`.
 
 ```sh
 ./docker-run.sh opencode --version
@@ -102,7 +102,7 @@ L'émulateur démarre avec OpenCode via `./docker-run.sh` et reste vide (aucun p
 ./log.sh
 ./brcmd.sh 'tasmota.cmd("SpotStatus")'
 ```
-`upload.sh` demande la compilation par HTTP au service émulateur ; aucun client Docker n'est installé dans OpenCode. Résultat attendu : `load_ok` vaut `true`, le journal ne contient pas d'erreur Berry et l'application répond. Ouvrez l'interface Tasmota sur <http://localhost:8080/> ou le panneau sur <http://localhost:8080/emu>. Le heap affiché est virtuel et ne valide pas la mémoire d'un gPlug physique. Pour arrêter l'émulateur, exécutez `docker compose down` depuis le terminal de l'hôte. Sans `.gplug` ni variable `GPLUG`, les scripts utilisent automatiquement l'émulateur. Pour une vérification sur gPlug, continuez avec les étapes ci-dessous.
+`upload.sh` demande la compilation par HTTP au service émulateur ; aucun client Docker n'est installé dans OpenCode. Résultat attendu : `load_ok` vaut `true`, le journal ne contient pas d'erreur Berry et l'application répond. Ouvrez l'interface Tasmota sur <http://localhost:8080/> ou le panneau sur <http://localhost:8080/emu>. L'agent peut aussi utiliser son outil MCP Playwright pour inspecter la page ; depuis le navigateur du conteneur, l'adresse est `http://emulator:8080/`. Le heap affiché est virtuel et ne valide pas la mémoire d'un gPlug physique. Pour arrêter l'émulateur, exécutez `docker compose down` depuis le terminal de l'hôte. Sans `.gplug` ni variable `GPLUG`, les scripts utilisent automatiquement l'émulateur. Pour une vérification sur gPlug, continuez avec les étapes ci-dessous.
 
 ## 4. Connexion du gPlug au réseau Wi-Fi de l'atelier
 

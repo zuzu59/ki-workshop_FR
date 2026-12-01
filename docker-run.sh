@@ -35,10 +35,11 @@ env_args=""
 user=""
 [ "$(uname -s)" = "Linux" ] && user="--user $(id -u):$(id -g)"
 
-# Préserver le volume de sessions créé auparavant par docker run.
+# Bisheriges Session-Volume aus der docker-run-Version beibehalten.
 docker volume create gplug-workshop-data >/dev/null
-# Construire/démarrer l'émulateur sur l'hôte ; OpenCode l'utilise via HTTP, sans Docker-in-Docker.
+# Emulator auf dem Host bauen/starten; OpenCode greift per HTTP darauf zu.
 export OPENCODE_IMAGE=$IMAGE
+docker compose build opencode
 docker compose up -d emulator
 # shellcheck disable=SC2086
 exec docker compose run --rm $user $env_args opencode "$@"

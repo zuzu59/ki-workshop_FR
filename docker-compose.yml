@@ -41,7 +41,12 @@ services:
     command: ["bash"]
 
   opencode:
-    image: ${OPENCODE_IMAGE:-ghcr.io/gplug-ch/ki-workshop:base}
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.opencode
+      args:
+        OPENCODE_BASE_IMAGE: ${OPENCODE_IMAGE:-ghcr.io/gplug-ch/ki-workshop:base}
+    image: ki-workshop-fr-opencode:playwright
     working_dir: /work
     volumes:
       - .:/work
@@ -49,6 +54,7 @@ services:
     environment:
       EMU_URL: http://emulator:8080
       NODE_TLS_REJECT_UNAUTHORIZED: "0"
+      OPENCODE_CONFIG: /work/opencode.playwright.json
     depends_on:
       emulator:
         condition: service_healthy

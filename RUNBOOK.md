@@ -83,7 +83,7 @@ Abschnitt *Alternative: Claude-Modelle von Anthropic*.
 ## 3. Docker-Image laden, Agent testen
 
 1. Image laden und opencode prüfen. Beim ersten Mal lädt das Skript das fertige Image von GitHub
-   (ca. 300 MB, 1–2 min). Erwartet: `opencode v2.0.32`.
+   (ca. 300 MB); Compose baut zusätzlich die Chromium/Playwright-Erweiterung und den Berry/Tasmota-Emulator. Das dauert einige Minuten. Erwartet: `opencode v2.0.32`.
    ```sh
    ./docker-run.sh opencode --version
    ```
@@ -96,7 +96,7 @@ Abschnitt *Alternative: Claude-Modelle von Anthropic*.
    ```sh
    ./docker-run.sh
    ```
-   Erwartet: opencode-Oberfläche, unten das Modell `Qwen3.5 122B-A10B (Infomaniak AI (Schweiz))`. Compose startet auch den Emulator; beide Dienste teilen Netzwerk und Projektordner. `upload.sh` baut per HTTP im Emulator — im OpenCode-Container wird kein Docker ausgeführt.
+   Erwartet: opencode-Oberfläche, unten das Modell `Qwen3.5 122B-A10B (Infomaniak AI (Schweiz))`. Compose startet auch den Emulator; beide Dienste teilen Netzwerk und Projektordner. `upload.sh` baut per HTTP im Emulator — im OpenCode-Container wird kein Docker ausgeführt. Der Playwright-MCP-Browser kann die Tasmota-Seite unter `http://emulator:8080/` öffnen (im Container nicht `localhost`).
 4. Erste Frage eintippen:
    ```
    Lies app/spot.be. Erkläre in 5 Sätzen, was die App tut.

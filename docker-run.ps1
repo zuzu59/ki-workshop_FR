@@ -47,8 +47,12 @@ $oldImage = $env:OPENCODE_IMAGE
 $env:OPENCODE_IMAGE = $Image
 $composeArgs = @("run", "--rm") + $envArgs + @("opencode") + $rest
 try {
-  docker compose up -d emulator
+  docker compose build opencode
   $exitCode = $LASTEXITCODE
+  if ($exitCode -eq 0) {
+    docker compose up -d emulator
+    $exitCode = $LASTEXITCODE
+  }
   if ($exitCode -eq 0) {
     docker compose @composeArgs
     $exitCode = $LASTEXITCODE

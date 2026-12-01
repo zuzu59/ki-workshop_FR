@@ -30,7 +30,7 @@ Diapositives d'introduction : <https://zuzu59.github.io/ki-workshop_FR/slides/>
 
 Guide étape par étape avec les résultats attendus : [`RUNBOOK_FR.md`](RUNBOOK_FR.md). En résumé :
 
-1. Téléchargez le dossier de l'atelier (au format ZIP) et décompressez-le. Depuis un terminal sur l'hôte, lancez `./docker-run.sh` : Compose démarre OpenCode et l'émulateur sur le même réseau, avec le dossier du projet partagé. Le conteneur OpenCode n'a pas accès à Docker ; les scripts lui parlent à l'émulateur par HTTP.
+1. Téléchargez le dossier de l'atelier (au format ZIP) et décompressez-le. Depuis un terminal sur l'hôte, lancez `./docker-run.sh` : Compose démarre OpenCode et l'émulateur sur le même réseau, avec le dossier du projet partagé. Au premier démarrage, Compose construit aussi une image OpenCode avec Chromium et Playwright MCP. Le conteneur OpenCode n'a pas accès à Docker ; les scripts lui parlent à l'émulateur par HTTP.
 2. Choisissez comment exécuter l'application :
 
 ### Tester sans gPlug (émulateur local)
@@ -41,7 +41,7 @@ Lancez OpenCode avec `./docker-run.sh` depuis l'hôte. L'émulateur démarre san
 ./log.sh
 ./brcmd.sh 'tasmota.cmd("SpotStatus")'
 ```
-Ouvrez l'interface Tasmota sur <http://localhost:8080/> ou le panneau de contrôle sur <http://localhost:8080/emu>. Le heap indiqué par l'émulateur est virtuel ; il ne valide pas la mémoire disponible sur un gPlug physique.
+Ouvrez l'interface Tasmota sur <http://localhost:8080/> ou le panneau de contrôle sur <http://localhost:8080/emu>. OpenCode peut aussi l'inspecter visuellement via l'outil Playwright ; depuis son navigateur, utilisez `http://emulator:8080/` (pas `localhost`). Le heap indiqué par l'émulateur est virtuel ; il ne valide pas la mémoire disponible sur un gPlug physique.
 
 ### Déployer sur un gPlug physique
 

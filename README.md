@@ -30,7 +30,7 @@ Folien zur Einführung: <https://gplug-ch.github.io/ki-workshop/slides/>
 
 Schritt für Schritt mit erwarteter Ausgabe: [`RUNBOOK.md`](RUNBOOK.md). Kurzfassung:
 
-1. Workshop-Ordner als ZIP holen. `./docker-run.sh` auf dem Host startet OpenCode und Emulator im selben Compose-Projekt. Das Image und beim ersten Mal auch der Berry/Tasmota-Emulator werden geladen/gebaut. Der OpenCode-Container hat keinen Docker-Zugriff; `upload.sh` baut über die HTTP-API des Emulators.
+1. Workshop-Ordner als ZIP holen. `./docker-run.sh` auf dem Host startet OpenCode und Emulator im selben Compose-Projekt. Beim ersten Start baut Compose eine OpenCode-Erweiterung mit Chromium und Playwright-MCP sowie den Berry/Tasmota-Emulator. Der OpenCode-Container hat keinen Docker-Zugriff; `upload.sh` baut über die HTTP-API des Emulators.
 2. gPlug ins Workshop-WLAN, `http://<gplug-ip>` öffnen. Helfer prüfen Firmware und Zeitzone.
 3. IP eintragen und Starter laden (Befehle in OpenCode):
    ```sh
@@ -38,7 +38,7 @@ Schritt für Schritt mit erwarteter Ausgabe: [`RUNBOOK.md`](RUNBOOK.md). Kurzfas
    ./upload.sh app/spot.be app/autoexec.be
    ./log.sh                                  # erwartet: SPOT: v… geladen, keine BRY:-Fehlermeldung
    ```
-   Die WebUI zeigt jetzt die Preislinie (Simulator, kein Smart Meter nötig).
+   Die WebUI zeigt jetzt die Preislinie (Simulator, kein Smart Meter nötig). OpenCode kann die Seite zusätzlich mit Playwright visuell prüfen; innerhalb des Browser-Tools gilt `http://emulator:8080/` (nicht `localhost`).
 
 Befehle für Linux, macOS und Ubuntu in WSL. Windows nur mit PowerShell:
 [`WINDOWS_POWERSHELL.md`](WINDOWS_POWERSHELL.md).
