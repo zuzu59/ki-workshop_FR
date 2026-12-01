@@ -16,6 +16,7 @@ Umgebungsvariablen:
 import collections
 import json
 import os
+import shutil
 import subprocess
 import tempfile
 import threading
@@ -58,6 +59,10 @@ class Log:
         with self.lock:
             return [{"n": n, "t": t} for n, t in self.lines if n > seq]
 
+    def clear(self):
+        with self.lock:
+            self.lines.clear()
+
 
 log = Log()
 
@@ -83,7 +88,7 @@ class Berry:
             self.utc = utc
         cmd = ["stdbuf", "-oL", "berry", "-m", "emulator/mock", "emulator/runner.be",
                "emulator/mock", APP, FS, str(self.utc)]
-        log.add(f"EMU: Starte Berry ({APP}, Uhr {time.strftime('%Y-%m-%d %H:%M', time.gmtime(self.utc))} UTC)")
+        log.add(f"EMU : démarrage de Berry ({APP}, horloge {time.strftime('%Y-%m-%d %H:%M', time.gmtime(self.utc))} UTC)")
         self.proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                      stderr=subprocess.STDOUT, text=True, bufsize=1)
         self.berry_mode = None
@@ -109,7 +114,7 @@ class Berry:
         while True:
             line = self.proc.stdout.readline()
             if line == "":
-                log.add("EMU: Berry-Prozess beendet (Absturz?) — im Bedienfeld neu starten")
+                log.add("EMU : processus Berry terminé (plantage ?) — utilisez le panneau pour redémarrer")
                 return None
             line = line.rstrip("\n")
             if line.startswith("\x01"):
@@ -134,7 +139,7 @@ class Berry:
             body = e.read()
             reply["code"] = e.code
         except Exception as e:
-            log.add(f"EMU: Abruf fehlgeschlagen: {e}")
+            log.add(f"EMU : échec de la requête : {e}")
             body = b""
         fd, path = tempfile.mkstemp(prefix="fetch_", dir="/tmp")
         with os.fdopen(fd, "wb") as f:
@@ -169,7 +174,7 @@ class Berry:
         if mode != self.berry_mode:
             self.request({"op": "config", "fetch_mode": mode})
             self.berry_mode = mode
-            log.add(f"EMU: BKW-API-Modus: {mode}")
+            log.add(f"EMU : mode de l'API BKW : {mode}")
 
     def advance(self, ms):
         self.sync_fetch_mode(jump=ms > 5000)
@@ -179,7 +184,40 @@ class Berry:
         with self.lock:
             self._restart(reset)
 
-    def _restart(self, reset):
+    def vider(self):
+        with self.lock:
+            self.stop()
+            self.load_ok = False
+            self.berry_mode = None
+            self.fetch_mode = os.environ.get("BKW_MODE", "auto")
+            self.utc = int(time.time())
+            self.speed = 1
+            self.meter = None
+            if os.path.isdir(FS):
+                for name in os.listdir(FS):
+                    path = os.path.join(FS, name)
+                    if os.path.isdir(path) and not os.path.islink(path):
+                        shutil.rmtree(path)
+                    else:
+                        os.remove(path)
+            os.makedirs(FS, exist_ok=True)
+            self.gen += 1
+
+    def etat(self):
+        with self.lock:
+            if self.proc and self.proc.poll() is None:
+                state = self.request({"op": "state"})
+                if "error" not in state:
+                    state["running"] = True
+                    return state
+            utc = int(time.time())
+            offset = int(getattr(time.localtime(utc), "tm_gmtoff", 0))
+            return {"utc": utc, "local": utc + offset, "tz": offset // 60,
+                    "uptime": 0, "heap": 0, "fetch_mode": "arrêté", "fetch_count": 0,
+                    "drivers": 0, "crons": [], "timers": 0, "routes": [], "cmds": [],
+                    "meter": None, "running": False}
+
+    def _restart(self, reset=False):
         st = self.request({"op": "state"})
         meter = st.get("meter") if isinstance(st, dict) else None
         if not reset:
@@ -191,7 +229,7 @@ class Berry:
             utc = int(time.time())
             self.speed = 1
             meter = None
-            log.add("EMU: Dateisystem geleert, Uhr auf Echtzeit")
+            log.add("EMU : système de fichiers effacé, horloge réglée sur l'heure réelle")
         self.start(utc, meter)
 
 
@@ -222,7 +260,7 @@ def laden(grund):
     global app_geladen
     app_geladen = app_mtime()
     n = log.seq
-    log.add(f"EMU: {grund} — lade App neu")
+    log.add(f"EMU : {grund} — rechargement de l'application")
     berry.restart()
     return {"ok": berry.load_ok, "log": [z["t"] for z in log.since(n)]}
 
@@ -241,23 +279,23 @@ def clock():
         # vorher fehlen Dateien (build.sh leert das Verzeichnis), und build.sh meldet
         # den Build ohnehin selbst über /emu/api/laden.
         if app_mtime() != app_geladen and build_fertig(3):
-            laden(f"{APP} wurde neu gebaut")
+            laden(f"{APP} a été recompilé")
             continue
         if berry.speed > 0 and berry.proc:
             berry.advance(dt * 1000 * berry.speed)
 
 
 def build():
-    log.add(f"EMU: bash build.sh {SRC} {BUILD}")
+    log.add(f"EMU : exécution de build.sh {SRC} {BUILD}")
     p = subprocess.run(["bash", "build.sh", SRC, BUILD], capture_output=True, text=True)
     log.add((p.stdout + p.stderr).rstrip())
     return p.returncode == 0
 
 
-# Tasmota-Hauptseite (vereinfacht, gleiche Mechanik: #l1 wird per /?m=1 ersetzt)
-MAIN = """<!DOCTYPE html><html lang="de"><head><meta charset="utf-8">
+# Page principale Tasmota (version simplifiée ; les capteurs sont chargés via /?m=1)
+MAIN = """<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>gPlug - Hauptmenü</title>
+<title>gPlug - Menu principal</title>
 <script>
 var x=null,lt,to,tp,pc='';var sn=0,id=0,ft,ltm=2345;
 function eb(s){return document.getElementById(s);}
@@ -286,12 +324,12 @@ button{border:0;border-radius:.3rem;background:#1fa3ec;color:#faffff;line-height
 button:hover{background:#0e70a4}a{color:#1fa3ec;text-decoration:none}
 </style></head><body>
 <div style='text-align:left;display:inline-block;color:#eaeaea;min-width:340px;max-width:420px'>
-<div style='text-align:center;color:#eaeaea'><noscript>JavaScript aktivieren<br></noscript>
-<h3>gPlug Emulator</h3><h2>gPlug</h2></div>
+<div style='text-align:center;color:#eaeaea'><noscript>Activez JavaScript<br></noscript>
+<h3>Émulateur gPlug</h3><h2>gPlug</h2></div>
 <div style='padding:0' id='l1' name='l1'></div><div></div>
 %MAIN%
-<p></p><form action='/emu' method='get' target='_top'><button>Emulator-Bedienfeld</button></form>
-<div style='text-align:right;font-size:11px'><hr><a href='https://tasmota.github.io' target='_blank' style='color:#aaa'>Tasmota 15.3.0 (Emulator)</a></div>
+<p></p><form action='/emu' method='get' target='_top'><button>Panneau de contrôle de l'émulateur</button></form>
+<div style='text-align:right;font-size:11px'><hr><a href='https://tasmota.github.io' target='_blank' style='color:#aaa'>Tasmota 15.3.0 (émulateur)</a></div>
 </div></body></html>"""
 
 
@@ -326,6 +364,8 @@ class Handler(BaseHTTPRequestHandler):
 
         if p in ("/", "/index.html"):
             if "m" in q:
+                if not berry.proc or berry.proc.poll() is not None:
+                    return self.send(503, "Aucune application Berry chargée.", "text/plain; charset=utf-8")
                 r = berry.request({"op": "sensor", "args": q})
                 return self.send(200, "{t}" + r.get("html", "") + "</table>")
             with berry.lock:                     # Seite und App-Start gehören zusammen
@@ -333,7 +373,7 @@ class Handler(BaseHTTPRequestHandler):
                 gen = berry.gen
                 ok = berry.load_ok
             html = r.get("html", "") if ok else \
-                "<p style='color:#f66'>App nicht geladen — Fehler im Log (Bedienfeld)</p>"
+                "<p style='color:#f66'>Aucune application chargée — consultez le journal (panneau de contrôle).</p>"
             return self.send(200, MAIN.replace("%MAIN%", html).replace("%GEN%", str(gen)))
         if p == "/cm":
             r = berry.request({"op": "cmd", "line": q.get("cmnd", "")})
@@ -344,7 +384,7 @@ class Handler(BaseHTTPRequestHandler):
             with open(os.path.join(WEB, "emu.html"), encoding="utf-8") as f:
                 return self.send(200, f.read())
         if p == "/emu/api/state":
-            st = berry.request({"op": "state"})
+            st = berry.etat()
             st.update({"speed": berry.speed, "bkw_mode": berry.fetch_mode, "app": APP, "src": SRC,
                        "load_ok": berry.load_ok, "real_utc": int(time.time())})
             return self.json(st)
@@ -366,6 +406,8 @@ class Handler(BaseHTTPRequestHandler):
             with open(path, "rb") as f:
                 mime = "text/csv; charset=utf-8" if name.endswith(".csv") else "text/plain; charset=utf-8"
                 return self.send(200, f.read(), mime)
+        if not berry.proc or berry.proc.poll() is not None:
+            return self.send(503, "Aucune application Berry chargée.", "text/plain; charset=utf-8")
         r = berry.request({"op": "http", "path": p, "method": "GET", "args": q})
         mime = r.get("mime") or "text/html"
         if mime.startswith("text/") and "charset" not in mime:
@@ -377,9 +419,10 @@ class Handler(BaseHTTPRequestHandler):
         p = u.path
         if p.startswith("/emu/fs/"):
             name = os.path.basename(urllib.parse.unquote(p[8:]))
+            os.makedirs(FS, exist_ok=True)
             with open(os.path.join(FS, name), "w", encoding="utf-8") as f:
                 f.write(self.body())
-            log.add(f"EMU: Datei /{name} gespeichert (wirkt nach Neustart der App)")
+            log.add(f"EMU : fichier /{name} enregistré (effet après redémarrage de l'application)")
             return self.json({"ok": True})
         if not p.startswith("/emu/api/"):
             r = berry.request({"op": "http", "path": p, "method": "POST", "args": {}})
@@ -407,6 +450,11 @@ class Handler(BaseHTTPRequestHandler):
             if r.get("restart"):
                 threading.Thread(target=berry.restart, daemon=True).start()
             return self.json(r)
+        if act == "vider":
+            berry.vider()
+            log.clear()
+            log.add("EMU: émulateur vidé ; Berry arrêté et système de fichiers simulé effacé.")
+            return self.json({"ok": True, "running": False})
         if act == "restart":
             berry.restart()
             return self.json({"ok": berry.load_ok})
@@ -416,7 +464,7 @@ class Handler(BaseHTTPRequestHandler):
         if act == "laden":                       # von build.sh nach jedem Build
             if os.path.normpath(a.get("build", "")) != os.path.normpath(BUILD):
                 return self.json({"ok": None, "build": BUILD})
-            return self.json(laden(f"build.sh hat {APP} gebaut"))
+            return self.json(laden(f"build.sh a compilé {APP}"))
         if act == "build":
             ok = build()                          # Neuladen übernimmt clock() (neue autoexec.be)
             return self.json({"ok": ok})
@@ -424,15 +472,10 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    if not os.path.exists(APP) and os.path.isdir(SRC):
-        log.add(f"EMU: {APP} fehlt — baue {SRC}")
-        build()
-    if os.path.exists(APP):
-        berry.start(int(time.time()))
-    else:
-        log.add(f"EMU: keine App geladen — ./upload.sh zum Kompilieren und Laden verwenden")
+    berry.vider()
+    log.add("EMU : démarré à vide ; aucun processus Berry. Utilisez ./upload.sh pour charger l'application.")
     threading.Thread(target=clock, daemon=True).start()
-    log.add(f"EMU: bereit — http://localhost:{PORT}/emu (Tasmota-Seite: http://localhost:{PORT}/)")
+    log.add(f"EMU : prêt — panneau : http://localhost:{PORT}/emu (interface Tasmota : http://localhost:{PORT}/)")
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
 
 

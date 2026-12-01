@@ -95,7 +95,7 @@ Quitter avec `/exit`.
 
 ### Option : tester sans gPlug avec l'émulateur
 
-Depuis la racine du dépôt, démarrez l'émulateur. Au premier lancement, Docker construit l'image Berry/Tasmota ; cela peut prendre quelques minutes.
+Depuis la racine du dépôt, démarrez l'émulateur. Il démarre sans processus Berry ni fichiers simulés. Le panneau de contrôle est en français ; son bouton « Vider » arrête Berry et efface les fichiers simulés. Au premier lancement, Docker construit l'image Berry/Tasmota ; cela peut prendre quelques minutes.
 ```sh
 docker compose up -d emulator
 ./upload.sh

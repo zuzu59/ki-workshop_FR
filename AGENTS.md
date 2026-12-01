@@ -35,7 +35,7 @@ Vor der ersten Änderung lesen, nicht raten:
 ## 3. Werkzeuge (Emulator oder Gerät)
 
 Ohne Adresse in `.gplug` oder `$GPLUG` verwenden die Skripte den lokalen Emulator (`http://localhost:8080`).
-Start: `docker compose up -d emulator`; Tasmota-Seite: `http://localhost:8080/`, Bedienfeld: `http://localhost:8080/emu`.
+Start: `docker compose up -d emulator`; beim Start sind Berry und das simulierte Dateisystem leer. Tasmota-Seite: `http://localhost:8080/`, Bedienfeld (französisch): `http://localhost:8080/emu`. Die Schaltfläche „Vider“ stoppt Berry und leert die simulierten Dateien; Quellen und Build-Dateien bleiben erhalten.
 `localhost:8080` wählt ebenfalls den Emulator; jede andere Adresse bleibt ein physisches gPlug. Der angezeigte Heap im Emulator ist virtuell und bestätigt nicht den freien Speicher auf einem physischen gPlug. Mit dem Gerät **nur** über diese Skripte reden, kein direktes `curl` aufs Gerät.
 
 | Skript | Wirkung |

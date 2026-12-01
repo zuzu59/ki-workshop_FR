@@ -31,7 +31,7 @@ celles présentes dans `app/spot.be`, ou celles figurant dans la référence du 
 
 ## 3. Outils (Émulateur ou appareil)
 
-Sans adresse dans `.gplug` ni dans `$GPLUG`, les scripts utilisent l'émulateur local (`http://localhost:8080`). Démarrez-le avec `docker compose up -d emulator` ; l'interface Tasmota est sur `http://localhost:8080/` et le panneau de contrôle sur `http://localhost:8080/emu`. Une adresse `localhost:8080` sélectionne aussi l'émulateur. Toute autre adresse dans `.gplug` ou `$GPLUG` conserve le mode gPlug physique. Le heap affiché dans l'émulateur est virtuel et ne valide pas la mémoire disponible sur un gPlug. Interagir avec l'appareil **uniquement** via ces scripts ; ne pas utiliser `curl` directement vers l'appareil.
+Sans adresse dans `.gplug` ni dans `$GPLUG`, les scripts utilisent l'émulateur local (`http://localhost:8080`). Démarrez-le avec `docker compose up -d emulator` ; Berry et le système de fichiers simulé sont vides au démarrage. L'interface Tasmota est sur `http://localhost:8080/` et le panneau de contrôle, traduit en français, sur `http://localhost:8080/emu`. Le bouton « Vider » arrête Berry et efface les fichiers simulés, sans toucher aux sources ni aux compilations. Une adresse `localhost:8080` sélectionne aussi l'émulateur. Toute autre adresse dans `.gplug` ou `$GPLUG` conserve le mode gPlug physique. Le heap affiché dans l'émulateur est virtuel et ne valide pas la mémoire disponible sur un gPlug. Interagir avec l'appareil **uniquement** via ces scripts ; ne pas utiliser `curl` directement vers l'appareil.
 
 | Script | Action |
 |---|---|

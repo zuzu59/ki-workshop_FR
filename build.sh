@@ -23,11 +23,11 @@ OUT="${2:-build}"
 cd "$ROOT"
 
 if [ ! -d "$SRC" ]; then
-  echo "FEHLER: Quellverzeichnis '$SRC' fehlt" >&2
+  echo "ERREUR : dossier source '$SRC' introuvable" >&2
   exit 1
 fi
 if ! command -v berry >/dev/null 2>&1; then
-  echo "FEHLER: Berry-Compiler nicht gefunden. Im Container ausführen:" >&2
+  echo "ERREUR : compilateur Berry introuvable. Exécutez dans le conteneur :" >&2
   echo "  docker compose run --rm tools bash build.sh $*" >&2
   exit 1
 fi
@@ -41,7 +41,7 @@ if [ -f "$SRC/main.be" ]; then
   SOURCES+=("$SRC/main.be")
 fi
 if [ ${#SOURCES[@]} -eq 0 ]; then
-  echo "FEHLER: keine .be-Dateien in '$SRC'" >&2
+  echo "ERREUR : aucun fichier .be dans '$SRC'" >&2
   exit 1
 fi
 
@@ -61,7 +61,7 @@ APP="$OUT/autoexec.be"
     echo
   done
 } > "$APP"
-echo "  Module:    ${#SOURCES[@]} (${SOURCES[*]##*/})"
+echo "  Modules :  ${#SOURCES[@]} (${SOURCES[*]##*/})"
 
 # --- 2. Weitere Dateien der App (nicht .be, nicht versteckt)
 EXTRA=()
@@ -71,18 +71,18 @@ for f in "$SRC"/*; do
   cp "$f" "$OUT/"
   EXTRA+=("$(basename "$f")")
 done
-[ ${#EXTRA[@]} -gt 0 ] && echo "  Dateien:   ${EXTRA[*]}"
+[ ${#EXTRA[@]} -gt 0 ] && echo "  Fichiers : ${EXTRA[*]}"
 
 # --- 2b. Verbotene Namen: kompilieren im Emulator, fehlen aber auf dem gPlug
 python3 - "${SOURCES[@]}" <<'PY'
 import re, sys
 regeln = [
-    (r"\b_emu_\w*", "nur im Emulator/in den Tests vorhanden, nicht auf dem gPlug (Zeitzonen-Offset: tasmota.rtc()[\"local\"] - tasmota.rtc()[\"utc\"])"),
-    (r"(?<![\w.])T\.[a-z]\w*\(", "T.* ist das Testwerkzeug der Spec-Tests (spec/), nicht Teil der App"),
-    (r"(?<![\w.])float\(", "gibt es in Berry nicht -> real()"),
-    (r"(?<![\w.])len\(", "gibt es in Berry nicht -> size()"),
-    (r"tasmota\.(http_get|timer_set|webserver|file_read|file_write|flag_get|sensor_read)\b", "gibt es nicht (Skill tasmota-berry, 'Diese Funktionen gibt es NICHT')"),
-    (r"(?<![\w.])import\s+(os|time)\b", "Modul gibt es nur im Emulator, nicht auf dem gPlug"),
+    (r"\b_emu_\w*", "disponible uniquement dans l'émulateur et les tests, pas sur le gPlug (décalage horaire : tasmota.rtc()[\"local\"] - tasmota.rtc()[\"utc\"])"),
+    (r"(?<![\w.])T\.[a-z]\w*\(", "T.* est réservé aux tests de spécification (spec/) et ne fait pas partie de l'application"),
+    (r"(?<![\w.])float\(", "n'existe pas dans Berry ; utiliser real()"),
+    (r"(?<![\w.])len\(", "n'existe pas dans Berry ; utiliser size()"),
+    (r"tasmota\.(http_get|timer_set|webserver|file_read|file_write|flag_get|sensor_read)\b", "cette fonction n'existe pas dans l'API Tasmota Berry"),
+    (r"(?<![\w.])import\s+(os|time)\b", "ce module est disponible uniquement dans l'émulateur, pas sur le gPlug"),
 ]
 KEYWORDS = {"return", "raise", "except", "import", "if", "elif", "while", "for", "and", "or", "not", "as", "def", "var", "else", "end", "true", "false", "nil"}
 fehler = 0
@@ -125,7 +125,7 @@ files = ["autoexec.be"] + sorted(f for f in os.listdir(out)
 with zipfile.ZipFile(tapp, "w", compression=zipfile.ZIP_STORED) as z:
     for f in files:
         z.write(os.path.join(out, f), f)
-print(f"  Paket:     {tapp} ({os.path.getsize(tapp)} Byte: {', '.join(files)})")
+print(f"  Paquet :   {tapp} ({os.path.getsize(tapp)} octets : {', '.join(files)})")
 PY
 
 # --- 5. In den laufenden Emulator laden (wie das Hochladen auf den gPlug)
@@ -147,13 +147,13 @@ for url in dict.fromkeys(urls):
     if a.get("ok") is None:
         continue                      # Emulator für ein anderes Build-Verzeichnis
     if a["ok"]:
-        print(f"  Emulator:  App geladen ({url})")
+        print(f"  Émulateur : application chargée ({url})")
         sys.exit(0)
     print(f"ERREUR : l'émulateur ({url}) n'a pas pu charger l'application :", file=sys.stderr)
     for z in a.get("log", []):
         print("  " + z, file=sys.stderr)
     sys.exit(1)
-print(f"  Emulator:  keiner für {out}/ erreichbar — nicht geladen (docker compose up -d emulator)")
+print(f"  Émulateur : aucun service pour {out}/ accessible — application non chargée (docker compose up -d emulator)")
 PY
 
-echo "=== Build OK ==="
+echo "=== Compilation réussie ==="

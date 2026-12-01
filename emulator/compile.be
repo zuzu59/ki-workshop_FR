@@ -35,7 +35,7 @@ end
 
 try
   compile(src, "string")
-  print(string.format("  Kompiliert: %s (%i Byte Quelltext)", app, size(src)))
+  print(string.format("  Compilation réussie : %s (%i octets de code source)", app, size(src)))
 except .. as e, m
   m = str(m)
   # Meldung hat die Form "string:123: ..." → Quelldatei:Zeile
@@ -45,6 +45,6 @@ except .. as e, m
     var z = int(m[p + 1 .. q - 1])
     if z > 0 m = quelle(z) + m[q ..] end
   end
-  print("FEHLER beim Kompilieren: " + m)
+  print("ERREUR de compilation : " + m)
   os.exit(1)
 end

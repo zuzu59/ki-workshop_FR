@@ -35,7 +35,7 @@ Guide étape par étape avec les résultats attendus : [`RUNBOOK_FR.md`](RUNBOOK
 
 ### Tester sans gPlug (émulateur local)
 
-Depuis la racine du dépôt, démarrez l'émulateur et chargez l'application. Sans `.gplug` ni variable `GPLUG`, les scripts ciblent automatiquement `localhost:8080` :
+Depuis la racine du dépôt, démarrez l'émulateur et chargez l'application. Il démarre sans Berry ni fichiers simulés ; son panneau de contrôle est traduit en français et son bouton « Vider » arrête Berry et efface le système de fichiers simulé. Sans `.gplug` ni variable `GPLUG`, les scripts ciblent automatiquement `localhost:8080` :
 ```sh
 docker compose up -d emulator
 ./upload.sh
