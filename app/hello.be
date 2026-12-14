@@ -15,7 +15,7 @@ class Hello
   # Zeile im Sensorbereich der WebUI, wird alle paar Sekunden neu geholt
   def web_sensor()
     var s = (tasmota.millis() - self.start) / 1000
-    tasmota.web_send("{s}Hallo gPlug{m}läuft seit " + str(s) + " s{e}")
+    tasmota.web_send("{s}Hello zuzu !{e}")
   end
 end
 
