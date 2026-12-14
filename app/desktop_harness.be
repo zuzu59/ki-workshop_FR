@@ -83,7 +83,7 @@ class Tas
   def set_timer(ms, f, id) f() end
   def remove_timer(id) end
   def when_network_up(f) self.net_up = f end     # Harness ruft es nach der Pfad-Konfiguration
-  def read_sensors() return '{"Time":"2026-10-18T17:04:11","z":{"SMid":"","Eo":0.0}}' end
+  def read_sensors() return '{"Time":"2026-12-14T17:04:11","z":{"SMid":"","Eo":0.0}}' end
 end
 tasmota = Tas()
 import webserver                     # Stub webserver.be im selben Ordner (Handler /spot.svg)
@@ -117,8 +117,9 @@ spot = nil
 spot_cfg = nil
 spot_now = nil
 spot_day = nil
+spot_slot = nil
 
-NOW_UTC = local_epoch(2026, 10, 18, 6, 0)          # 06:00 lokal
+NOW_UTC = local_epoch(2026, 12, 14, 6, 0)          # 06:00 lokal
 compile("spot.be", "file")()
 spot.cfg["csv_dir"] = ""                             # CSV ins aktuelle Verzeichnis
 spot.cfg["dl_file"] = "spot_dl.json"                 # Download ins aktuelle Verzeichnis
@@ -129,7 +130,7 @@ print("after load: prices today =", spot.store.count(spot.store.prices, spot_day
 
 # Viertelstunden bis 17:15 lokal
 var t = NOW_UTC
-while t <= local_epoch(2026, 10, 18, 17, 15)
+while t <= local_epoch(2026, 12, 14, 17, 15)
   NOW_UTC = t
   spot.on_quarter()
   t += 900
@@ -175,12 +176,13 @@ var f = open("sensor.html", "w")
 f.write(html)
 f.close()
 
-# Tagesende: 00:00 lokal am 19.10. -> CSV für 18.10., Aufbewahrung 2 Dateien
-f = open("spot_2026-08.csv", "w") f.write("alt\n") f.close()
-f = open("spot_2026-09.csv", "w") f.write("alt\n") f.close()
-NOW_UTC = local_epoch(2026, 10, 19, 0, 0)
+# Tagesende: 00:00 lokal am 15.12. -> CSV für 14.12., Aufbewahrung 2 Dateien
+f = open("spot_2026-10.csv", "w") f.write("alt\n") f.close()
+f = open("spot_2026-11.csv", "w") f.write("alt\n") f.close()
+NOW_UTC = local_epoch(2026, 12, 15, 0, 0)
+spot.store.set_energy(spot_day(NOW_UTC - 900), spot_slot(NOW_UTC - 900), 100)
 spot.on_quarter()
-f = open("spot_2026-10.csv", "r")
+f = open("spot_2026-12.csv", "r")
 print("CSV:", f.read())
 f.close()
 var left = []

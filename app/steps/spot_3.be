@@ -364,7 +364,11 @@ class SpotApp
       chunk = nil
       var r = self.parse(s)
       n += r[0]
-      rest = s[r[1]..]
+      if r[1] == 0
+        rest = s
+      else
+        rest = s[r[1]..]
+      end
       if size(rest) > 4096 break end             # kein Eintrag in 4 kB: kein BKW-Format
     end
     f.close()
@@ -372,7 +376,7 @@ class SpotApp
   end
 
   # Werte direkt aus dem JSON-Text ziehen (kein json.load).
-  # Jeder Eintrag: "start_timestamp": "2026-10-17T22:00:00Z" ... "value": 0.194
+  # Jeder Eintrag: start_timestamp + feed_in[0].value; BKW-Zeitstempel enden z.B. auf +00:00.
   # Leerzeichen/Zeilenumbrüche nach den Doppelpunkten sind erlaubt.
   # Liefert [Anzahl Werte, Position nach dem letzten vollständigen Eintrag].
   def parse(s)
@@ -384,11 +388,30 @@ class SpotApp
       var p = string.find(s, '"start_timestamp"', pos)
       if p < 0 break end
       var a = string.find(s, '"', p + 17)          # öffnendes " des Zeitstempels
-      if a < 0 || a + 19 >= size(s) break end
-      var ts = s[a+1..a+19]                        # 19 Zeichen ohne 'Z'
-      var q = string.find(s, '"value"', a)
-      if q < 0 break end
-      var b = q + 7
+      if a < 0 || a + 20 > size(s) break end
+      var ts = s[a+1..a+19]                        # Datum und Uhrzeit, ohne Zeitzonen-Suffix
+      var z = a + 20
+      var offset = 0
+      if s[z] == 'Z'
+        z += 1
+      elif s[z] == '+' || s[z] == '-'
+        if z + 5 > size(s) break end
+        var sign = s[z] == '+' ? 1 : -1
+        offset = sign * (int(s[z+1..z+2]) * 3600 + int(s[z+4..z+5]) * 60)
+        z += 6                                       # z.B. +00:00 oder -05:00
+      else
+        break                                        # unerwartetes ISO-Zeitformat
+      end
+      var next_item = string.find(s, '"start_timestamp"', z)
+      var has_next = next_item >= 0
+      if !has_next next_item = size(s) end
+      var q = string.find(s, '"feed_in"', z)
+      if q < 0 || q > next_item break end
+      var qend = string.find(s, ']', q)
+      if qend < 0 || qend > next_item break end
+      var vpos = string.find(s, '"value"', q)
+      if vpos < 0 || vpos > qend break end
+      var b = vpos + 7
       while b < size(s) && (s[b] == ":" || s[b] == " " || s[b] == "\n" || s[b] == "\r" || s[b] == "\t") b += 1 end
       var e = b
       while e < size(s) && string.find("-0123456789.", s[e]) >= 0 e += 1 end
@@ -396,12 +419,12 @@ class SpotApp
       var val = real(s[b..e-1])
       var t = tasmota.strptime(ts, "%Y-%m-%dT%H:%M:%S")   # Epoche UTC
       if t != nil
-        var tl = t["epoch"] + tz                           # lokale Epoche
+        var tl = t["epoch"] - offset + tz                  # UTC-Epoche auf lokale Epoche abbilden
         self.store.set_price(spot_day(tl), spot_slot(tl), spot_round(val * 10000))
         n += 1
       end
-      pos = e
-      done = e
+      pos = has_next ? next_item : size(s)
+      done = pos
     end
     return [n, done]
   end
