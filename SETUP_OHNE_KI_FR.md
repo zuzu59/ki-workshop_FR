@@ -61,7 +61,7 @@ Si la valeur est inférieure à 100 ko, exécutez `Restart 1` (le gPlug redémar
 
 Détectez les erreurs rapidement, sans avoir besoin de téléverser des fichiers. L'interpréteur `berry` est inclus dans l'image Docker ; en l'absence d'accès au modèle linguistique, `docker-run.sh` affichera simplement un `HINWEIS` (avertissement/note), mais le shell restera fonctionnel. 
 ```sh
-curl -s -o app/bkw.json https://api.bkw.ch/api/dyntariffs/v1/Tariffs/energyreturn   # une seule fois
+curl -s -o app/bkw.json https://api.bkw.ch/api/dyntariffs/v1/tariffs   # une seule fois
 ./docker-run.sh bash
 cd app && berry desktop_harness.be
 ```

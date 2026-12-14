@@ -64,7 +64,7 @@ docker compose up -d emulator                  # Emulator: http://localhost:8080
 1. Plan in 3–5 Sätzen nennen: Erweiterungspunkt, Datenquelle, erwartetes Resultat, Prüfschritt.
 2. Kleine Änderung in `app/spot.be`.
 3. Optional Desktop-Test: `cd app && berry desktop_harness.be` (braucht `app/bkw.json`, einmal holen mit
-   `curl -s -o app/bkw.json https://api.bkw.ch/api/dyntariffs/v1/Tariffs/energyreturn`). Muss mit
+   `curl -s -o app/bkw.json https://api.bkw.ch/api/dyntariffs/v1/tariffs`). Muss mit
    `HARNESS OK` enden.
 4. `./upload.sh app/spot.be`, danach **immer** `./log.sh` lesen. Zeilen mit `BRY:` oder `SPOT:` und
    jede Fehlermeldung wörtlich auswerten.

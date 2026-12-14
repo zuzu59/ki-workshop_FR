@@ -73,7 +73,7 @@ La configuration par défaut, dans `spot_cfg` de `app/spot.be`, utilise :
 
 - `sim: true` : compteur solaire simulé au lieu du compteur lu dans les capteurs Tasmota ;
 - `meter_path: ["z", "Eo"]` : chemin JSON utilisé lorsque la simulation applicative est désactivée ;
-- l’API BKW `https://api.bkw.ch/api/dyntariffs/v1/Tariffs/energyreturn` ;
+- l’API BKW `https://api.bkw.ch/api/dyntariffs/v1/tariffs` ;
 - `sim_tick: 15` minutes, `days: 4`, répertoire CSV `/`, fichier de téléchargement `/spot_dl.json` et seuil de heap HTTPS de 70 kB.
 
 Les calculs de l’application utilisent l’heure locale Tasmota. Un jour est identifié par sa minuit locale et un slot par quart d’heure. BKW fournit des horodatages UTC : chaque valeur est convertie individuellement en date et slot locaux, ce qui évite d’appliquer un décalage fixe aux transitions d’heure d’été/hiver. La configuration Tasmota doit donc gérer correctement l’heure d’été (`Timezone 99`, règles suisses CET/CEST) ; sinon la WebUI signale le fuseau fixe.

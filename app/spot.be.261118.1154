@@ -31,7 +31,7 @@ var SPOT_VERSION = "0.14.1"     # gleich wie VERSION; Titelzeile, Log und WebUI
 spot_cfg = {
   "sim": false,                 # true: Zähler-Simulator statt Smart Meter (Workshop ohne Meter)
   "meter_path": ["z", "Eo"],   # JSON-Pfad zum Einspeisezähler in tasmota.read_sensors()
-  "url": "https://api.bkw.ch/api/dyntariffs/v1/Tariffs/energyreturn",
+  "url": "https://api.bkw.ch/api/dyntariffs/v1/tariffs",
   "sim_tick": 15,              # Simulator-Takt in Minuten: 15 = Echtzeit, 5 = Zeitraffer (jeder Takt = 1/4 h)
   "days": 4,                   # Tage im Ringpuffer (heute, morgen, gestern, vorgestern)
   "csv_dir": "/",              # Ablage der CSV-Dateien
