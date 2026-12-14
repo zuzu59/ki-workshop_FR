@@ -5,8 +5,7 @@
      F1  BKW-Einspeisepreise laden (stündlicher Cron, nur wenn Preise fehlen), 2-Byte-Ringpuffer
      F2  Einspeisezähler alle 15 min lesen (Smart Meter oder Simulator), Differenz speichern.
          Simulator: Leistung Po, Vortage mit Fake-Daten, Mittagstief < 0, Zeitraffer (sim_tick)
-     F3  WebUI: Tageschart (96 Viertelstunden) mit Einspeisung (Balken) und Spotpreis (Linie),
-         Jetzt-Marke, Cursor mit Werten. Chart über /spot.svg,
+     F3  WebUI: Tageschart (96 Viertelstunden) mit Spotpreis und Jetzt-Marke, Cursor mit Werten. Chart über /spot.svg,
          nicht im 2.3-s-Refresh
      F4  Tageszeile in /spot_YYYY-MM.csv, max. 2 Monatsdateien
      F5  Command SpotPrices [15] — nächste 10 h als JSON
@@ -30,7 +29,7 @@ var SPOT_VERSION = "0.14.1"     # gleich wie VERSION; Titelzeile, Log und WebUI
 
 # ============================ Konfiguration ============================
 spot_cfg = {
-  "sim": false,                 # true: Zähler-Simulator statt Smart Meter (Workshop ohne Meter)
+  "sim": true,                 # true: Zähler-Simulator statt Smart Meter (Workshop ohne Meter)
   "meter_path": ["z", "Eo"],   # JSON-Pfad zum Einspeisezähler in tasmota.read_sensors()
   "url": "https://api.bkw.ch/api/dyntariffs/v1/tariffs",
   "sim_tick": 15,              # Simulator-Takt in Minuten: 15 = Echtzeit, 5 = Zeitraffer (jeder Takt = 1/4 h)
@@ -351,10 +350,10 @@ class SpotApp
   # readbytes statt f.read(n): f.read(n) verliert in Tasmota 15.3 pro Durchlauf ~1.5 x n
   # Byte Berry-Heap, readbytes()/readline() nicht.
   def parse_file(name)
-      var n = 0
-      var rest = ""
-      var f = open(name, "r")
-      while true
+    var n = 0
+    var rest = ""
+    var f = open(name, "r")
+    while true
       var chunk = f.readbytes(2048)
       if size(chunk) == 0 break end
       var s = rest + chunk.asstring()
@@ -671,11 +670,14 @@ class SpotApp
   # page_svg sendet das SVG in Häppchen (ein Durchlauf pro Kurve, tasmota.web_send), nie als ein
   # String. web_send nur aus web_sensor(), page_svg() und den send_*-Helfern, nirgends sonst.
   #
-  # Das Chart zeigt den heutigen Tag mit 96 Viertelstunden: Einspeisung kWh/¼h als Balken
-  # (Achse links), Spotpreis Rp/kWh als Linie (Achse rechts); 0 kWh liegt auf 0 Rp.
+  # Das Chart zeigt den heutigen Tag mit 96 Viertelstunden: Spotpreis Rp/kWh als Linie, Achse rechts.
   # Einheiten aus dem Ringpuffer: Preis 1/10000 CHF/kWh (Rp/kWh = p/100), Energie 0.01 kWh.
   # nil = kein Wert = Lücke im Chart.
   #
+  # ERWEITERUNGSPUNKT Schritt 1 (Energie-Balken): Kurve 'e' in chart_curves(), neue Methode
+  #   send_bars (ein Balken pro Wert ab y_of(0) als dicker Strich, ein <path> pro Farbe), kWh-Skala mit 0 auf
+  #   der 0-Rp-Linie, kWh-Beschriftung links in send_axes, data-e in send_svg_open (der Cursor zeigt
+  #   dann kWh). Farbe COL_ENERGY.
   # ERWEITERUNGSPUNKT Schritt 2 (Negativpreis): Balkenfarbe COL_NEG statt COL_ENERGY, wenn der Preis
   #   im selben Wert < 0 ist; in send_axes den Bereich unter der 0-Rp-Linie schattieren, nur wenn
   #   es negative Preise gibt. Legendentext von 'e' ergänzen.
@@ -695,7 +697,6 @@ class SpotApp
   static CH_N = 96               # Werte im Chart: Viertelstunden eines Tages (DST-Tage: 92/100, Rest fällt weg)
   static CH_MIN = 15             # Minuten pro Wert
   static CH_SEND_EVERY = 24      # nach so vielen Werten wird der Teilstring gesendet
-  static E_STEPS = [5, 10, 20, 25, 50, 100, 200, 250, 500, 1000]   # Achsenstufen kWh (0.01 kWh)
   static P_STEPS = [100, 200, 500, 1000, 2000, 5000, 10000]          # Achsenstufen Rp (1/10000 CHF)
 
   # Farben (Legende, Kurven, Kopfzeilen, Cursor-Script)
@@ -713,7 +714,6 @@ class SpotApp
   # Daraus folgen: SVG-Gruppe id='s<k>', Legenden-Span id='l<k>', Body-Klasse 'h<k>' = ausgeblendet.
   def chart_curves()
     return [
-      ["e", string.format("<span style='color:%s'>&#9632;</span> Einspeisung", self.COL_ENERGY)],
       ["p", string.format("<span style='color:%s'>&#8212;</span> Spotpreis", self.COL_PRICE)],
       ["n", string.format("<span style='color:%s'>&#9478;</span> jetzt", self.COL_NOW)]
     ]
@@ -846,22 +846,10 @@ class SpotApp
   # Das Chart ab start (lokale Mitternacht des ersten Tages). Jede Kurve ist eine SVG-Gruppe
   # id='s<k>' (siehe chart_curves).
   def send_svg(start, now)
-    var chart_day = start
-    if self.store.count(self.store.prices, chart_day) == 0
-      var tomorrow = chart_day + 86400
-      if self.store.count(self.store.prices, tomorrow) > 0 chart_day = tomorrow end
-    end
-    start = chart_day
-    var er = self.nice_range(self.value_range(/ i -> self.store.energy_at(start, i), 10), self.E_STEPS)    # 0.01 kWh
     var pr = self.nice_range(self.value_range(/ i -> self.store.price(start, i), 100), self.P_STEPS)   # 1/10000 CHF/kWh
     var py = self.y_scale(pr[0], pr[1], self.CH_Y_BASE, self.CH_H)
-    var y0 = py(0)
-    var ey = self.y_scale(0, er[1], y0, y0 - self.CH_Y_TOP)    # 0 kWh auf der 0-Rp-Linie
     self.send_svg_open(start)
-    tasmota.web_send(string.format("<text x='30' y='-1' fill='%s' font-size='9'>%s</text>",
-      self.COL_AXIS, tasmota.strftime("%Y-%m-%d", start)))
-    self.send_axes(ey, py, er, pr)
-    self.send_bars("e", / i -> self.store.energy_at(start, i), / i, v -> self.COL_ENERGY, ey)
+    self.send_axes(py, pr)
     self.send_polyline("p", self.COL_PRICE, / i -> self.store.price(start, i), py)
     self.send_x_axis(start)
     self.send_now_marker("n", start, now)
@@ -870,14 +858,13 @@ class SpotApp
 
   # Öffnendes <svg>. Vertrag mit dem Cursor-Script (web_add_main_button): #spotsvg trägt
   # data-x0, data-bw (SVG-Einheiten), data-n (Anzahl Werte), data-m (Minuten pro Wert), data-y2
-  # (Unterkante des Cursor-Bands) und data-p / data-e (Werte oder '-').
+  # (Unterkante des Cursor-Bands) und data-p (Werte oder '-').
   # Das Script zeigt Zeit und jeden vorhandenen Wert: data-p Rp/kWh, data-e kWh, data-v CHF.
   def send_svg_open(start)
     tasmota.web_send(string.format("<svg id='spotsvg' viewBox='0 -8 340 166' style='width:100%%;display:block;margin:24px 0 6px' "
       "xmlns='http://www.w3.org/2000/svg' data-x0='%.0f' data-bw='%.4f' data-n='%d' data-m='%d' data-y2='%.0f'",
       self.CH_X0, self.bw, self.CH_N, self.CH_MIN, self.CH_Y_BASE))
     self.send_data_attr("p", / i -> self.store.price(start, i))
-    self.send_data_attr("e", / i -> self.store.energy_at(start, i))
     tasmota.web_send(">")
   end
 
@@ -895,12 +882,11 @@ class SpotApp
     end
   end
 
-  # Gitter und Preisachse rechts in runden Stufen (nice_range), Nulllinie, kWh-Achse links,
-  # Einheiten oben. Weitere Achsen nur nach Rückfrage (AGENTS.md).
-  def send_axes(ey, py, er, pr)
+  # Gitter und Preisachse rechts in runden Stufen (nice_range), Nulllinie, Einheit oben.
+  # Weitere Achsen nur nach Rückfrage (AGENTS.md).
+  def send_axes(py, pr)
     var x0 = self.CH_X0
     var x1 = self.CH_X0 + self.CH_W
-    var y0 = py(0)
     var s = ""
     var p = pr[0]
     while p <= pr[1]
@@ -909,42 +895,8 @@ class SpotApp
       p += pr[2]
     end
     s += string.format("<line x1='%.0f' y1='%.1f' x2='%.0f' y2='%.1f' stroke='%s' stroke-width='0.7'/>", x0, py(0), x1, py(0), self.COL_ZERO)
-    var e = 0
-    while e <= er[1]
-      s += string.format("<text x='%.0f' y='%.1f' fill='%s' font-size='10' text-anchor='end'>%s</text>", x0 - 4, ey(e) + 3.5, self.COL_ENERGY,
-        e == 0 ? "0" : string.format(er[2] % 10 == 0 ? "%.1f" : "%.2f", e / 100.0))
-      e += er[2]
-    end
-    s += string.format("<text x='%.0f' y='4' fill='%s' font-size='8' text-anchor='end'>kWh</text>", x0 - 4, self.COL_ENERGY)
     s += string.format("<text x='%.0f' y='4' fill='%s' font-size='8'>Rp.</text>", x1 + 4, self.COL_PRICE)
     tasmota.web_send(s)
-  end
-
-  # Balken pro Wert in der Gruppe id='s<cid>': ab der Nulllinie y_of(0) nach oben bzw. unten.
-  # value_at(i) -> Rohwert oder nil (kein Balken), color_at(i, v) -> Farbe.
-  # Ein <path> pro Farbe, jeder Balken ein dicker Strich "M x y0 V y" (stroke-width = Balkenbreite):
-  # 16 statt 67 Byte und 2 statt 4 Zahlen pro Balken (ein <rect> kostete auf dem C3 1.5 ms).
-  # Ein Pfad bleibt unter 1.5 kB (72 Balken), darum erst am Schluss senden.
-  def send_bars(cid, value_at, color_at, y_of)
-    var bw = self.bw
-    var y0 = y_of(0)
-    var y0s = string.format("%.1f", y0)
-    var paths = {}                                   # Farbe -> Pfaddaten
-    for i:0..self.CH_N-1
-      var v = value_at(i)
-      if v == nil continue end
-      var y = y_of(v)
-      if v >= 0 && y > y0 - 0.3 y = y0 - 0.3 end     # mindestens ein sichtbarer Strich
-      if v < 0 && y < y0 + 0.3 y = y0 + 0.3 end
-      var c = color_at(i, v)
-      paths[c] = paths.find(c, "") + string.format("M%.1f %sV%.1f", self.CH_X0 + (i + 0.5) * bw, y0s, y)
-    end
-    var s = string.format("<g id='s%s' fill='none' stroke-width='%.1f'>", cid, bw * 0.8)
-    for c: paths.keys()
-      tasmota.web_send(s + string.format("<path stroke='%s' d='%s'/>", c, paths[c]))
-      s = ""
-    end
-    tasmota.web_send(s + "</g>")
   end
 
   # Eine Kurve als Treppenlinie in der Gruppe id='s<cid>': jeder Wert waagrecht über seine Breite
