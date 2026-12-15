@@ -5,8 +5,8 @@
       "npm": "@ai-sdk/openai-compatible",
       "name": "LiteLLM (Local)",
       "options": {
-        "baseURL": "https://192.168.0.92:4000/v1",
-        "apiKey": "admin"
+        "baseURL": "https://192.168.57.247:4000/v1",
+        "apiKey": "sk-KDyBi6EJObJMMWSpJWvuMQ"
       },
       "models": {
         "gpt-6-luna": {
