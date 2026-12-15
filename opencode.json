@@ -5,7 +5,7 @@
       "npm": "@ai-sdk/openai-compatible",
       "name": "LiteLLM (Local)",
       "options": {
-        "baseURL": "https://192.168.57.247:4000/v1",
+        "baseURL": "https://192.168.8.179:4000/v1",
         "apiKey": "sk-KDyBi6EJObJMMWSpJWvuMQ"
       },
       "models": {
